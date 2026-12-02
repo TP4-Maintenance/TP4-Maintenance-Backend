@@ -1,5 +1,5 @@
 package ca.cegep.incidents.controller;
-
+import ca.cegep.incidents.model.ChangementStatut;
 import ca.cegep.incidents.model.Incident;
 import ca.cegep.incidents.service.IncidentService;
 import org.springframework.http.HttpStatus;
@@ -26,8 +26,13 @@ public class IncidentController {
 
     @GetMapping("/{id}")
     public Incident trouver(@PathVariable Long id) {
-        return service.trouver(id);
-    }
+    return service.trouver(id);
+}
+
+    @GetMapping("/{id}/historique")
+    public List<ChangementStatut> historique(@PathVariable Long id) {
+    return service.trouver(id).historique();
+}
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
