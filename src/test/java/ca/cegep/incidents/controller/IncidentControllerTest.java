@@ -2,6 +2,8 @@ package ca.cegep.incidents.controller;
 
 import ca.cegep.incidents.model.Incident;
 import ca.cegep.incidents.service.IncidentService;
+import ca.cegep.incident.common.Statut;
+import ca.cegep.incident.common.Priorite;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,9 +39,9 @@ class IncidentControllerTest {
     void historique_incidentExistant_retourneLaTransition() throws Exception {
         // Arrange : préparer l'incident retourné 
         Incident incident = new Incident(
-                1L, "Écran en panne", "HAUTE", "OUVERT", 3L,
+                1L, "Écran en panne", Priorite.HAUTE, Statut.OUVERT, 3L,
                 LocalDateTime.of(2026, 12, 2, 10, 0), null);
-        incident.setStatut("ASSIGNE");
+        incident.setStatut(Statut.ASSIGNE);
 
         given(service.trouver(1L)).willReturn(incident);
 
@@ -48,8 +50,8 @@ class IncidentControllerTest {
         mockMvc.perform(get("/api/incidents/1/historique"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].ancienStatut").value("OUVERT"))
-                .andExpect(jsonPath("$[0].nouveauStatut").value("ASSIGNE"))
+                .andExpect(jsonPath("$[0].ancienStatut").value(Statut.OUVERT))
+                .andExpect(jsonPath("$[0].nouveauStatut").value(Statut.ASSIGNE))
                 .andExpect(jsonPath("$[0].horodatage").exists());
         //verify: si donne le meme chiffre
         verify(service).trouver(1L);
