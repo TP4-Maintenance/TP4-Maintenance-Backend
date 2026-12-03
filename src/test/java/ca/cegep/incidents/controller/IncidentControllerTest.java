@@ -12,6 +12,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.http.MediaType;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 
@@ -19,6 +20,7 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -71,5 +73,60 @@ class IncidentControllerTest {
             .andExpect(content().string(csv));
         // verify que le service a été appelé
         verify(service).exporterCsv();
+    }
+
+    @Test
+    void delaiCible_incidentPrioriteHaute_retourneLeDelaiCalcule() throws Exception {
+        // Arrange : préparer l'incident et le délai calculé par le service
+        Incident incident = new Incident(
+                1L, "Écran en panne", Priorite.HAUTE, Statut.OUVERT, 3L,
+                LocalDateTime.of(2026, 12, 2, 10, 0), null);
+        given(service.trouver(1L)).willReturn(incident);
+        given(service.calculerDelaiCibleHeures(Priorite.HAUTE, 3)).willReturn(4);
+
+        // Act et Assert : appeler la route avec le paramètre et vérifier le json
+        mockMvc.perform(get("/api/incidents/1/delai-cible").param("heuresEcoulees", "3"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.delaiCibleHeures").value(4));
+        // verify : la priorité de l'incident et les heures sont transmises au service
+        verify(service).trouver(1L);
+        verify(service).calculerDelaiCibleHeures(Priorite.HAUTE, 3);
+    }
+
+    @Test
+    void assignerTechnicien_technicienValide_retourneIncidentAssigne() throws Exception {
+        // Arrange : préparer l'incident retourné après l'assignation
+        Incident incident = new Incident(
+                1L, "Écran en panne", Priorite.HAUTE, Statut.ASSIGNE, 3L,
+                LocalDateTime.of(2026, 12, 2, 10, 0), "Alice");
+        given(service.assignerTechnicien(1L, "alice")).willReturn(incident);
+
+        // Act et Assert : envoyer le technicien dans le corps json
+        mockMvc.perform(patch("/api/incidents/1/assigner")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"technicien\": \"alice\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.technicienAssigne").value("Alice"))
+                .andExpect(jsonPath("$.statut").value("ASSIGNE"));
+        // verify : le nom reçu est transmis tel quel au service
+        verify(service).assignerTechnicien(1L, "alice");
+    }
+
+    @Test
+    void changerStatut_statutEnMinuscules_estConvertiEnEnum() throws Exception {
+        // Arrange : préparer l'incident retourné après le changement
+        Incident incident = new Incident(
+                1L, "Écran en panne", Priorite.HAUTE, Statut.EN_COURS, 3L,
+                LocalDateTime.of(2026, 12, 2, 10, 0), "Alice");
+        given(service.changerStatut(1L, Statut.EN_COURS)).willReturn(incident);
+
+        // Act et Assert : le contrôleur doit convertir "en_cours" en Statut.EN_COURS
+        mockMvc.perform(patch("/api/incidents/1/statut")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"statut\": \"en_cours\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.statut").value("EN_COURS"));
+        // verify : le service reçoit bien l'enum
+        verify(service).changerStatut(1L, Statut.EN_COURS);
     }
 }
