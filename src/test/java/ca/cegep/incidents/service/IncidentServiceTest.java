@@ -1,5 +1,6 @@
 package ca.cegep.incidents.service;
 import ca.cegep.incidents.repository.IncidentRepository;
+import ca.cegep.incidents.service.IncidentService;
 import ca.cegep.incidents.model.Incident;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.Disabled;
@@ -7,7 +8,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+import java.util.Optional;
+
 
 /**
  * Squelettes de tests à compléter (voir ENONCE_PROJET.md).
@@ -20,28 +25,51 @@ class IncidentServiceTest {
     @Mock
     private IncidentRepository repository;
 
+    @Mock
+    private IncidentService serviceMock;
+
     @Test
     @Disabled("À implémenter : calculerDelaiCibleHeures HAUTE avec plafond (4h)")
     void calculerDelaiCibleHeures_prioriteHaute_estPlafonneA4Heures() {
         // Arrange : service sans dépendance à mocker pour ce test
         // Act : appeler calculerDelaiCibleHeures("HAUTE", ...) avec une valeur qui dépasse le plafond
+        int delai = serviceMock.calculerDelaiCibleHeures("HAUTE", 5);
+        
         // Assert : le résultat ne doit jamais dépasser 4
+        assertEquals(delai, 4);
     }
 
     @Test
-    @Disabled("À implémenter : changerStatut sur un incident déjà FERME doit lever une exception (bogue à corriger avant ce test)")
     void changerStatut_incidentDejaFerme_lanceIllegalStateException() {
         // Arrange : mock repository.findById(...) retournant un incident avec statut FERME
+        IncidentService serviceInc = new IncidentService(repository);
+        Incident incidentFerme = new Incident(1L, "Panne réseau", "HAUTE", "FERME", 10L, LocalDateTime.now(), "Alice");
+        when(repository.findById(1L)).thenReturn(Optional.of(incidentFerme));
+
         // Act + Assert : assertThrows(IllegalStateException.class, () -> ...)
+        assertThrows(IllegalArgumentException.class, () -> serviceInc.modifier(1L, null, null, null, null));
+
         // Vérifiez aussi que repository.save(...) n'est jamais appelé (verify(repository, never())...)
+        verify(repository, times(0)).save(any());
     }
 
     @Test
-    @Disabled("À implémenter : creer() doit enregistrer l'incident via le repository (mock)")
     void creer_incidentValide_estSauvegardeParLeRepository() {
         // Arrange : when(repository.save(any())).thenAnswer(...) pour retourner l'argument
+        IncidentService serviceInc = new IncidentService(repository);
+        when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
         // Act : service.creer(...)
+        Incident incident = serviceInc.creer("Écran noir", "HAUTE", 1L, "John Doe");
+
         // Assert : verify(repository).save(any())
+        assertAll(
+            () -> assertEquals(incident.getDescription(), "Écran noir"),
+            () -> assertEquals(incident.getPriorite(), "HAUTE"),
+            () -> assertEquals(incident.getPosteId(), 1L),
+            () -> assertEquals(incident.getTechnicienAssigne(), "John Doe")
+        );
+        verify(repository).save(any(Incident.class));
     }
 
     @Test
@@ -50,8 +78,10 @@ class IncidentServiceTest {
         IncidentRepository depot = new IncidentRepository();
         depot.save(new Incident(null, "Écran figé","HAUTE", "OUVERT", 1L, LocalDateTime.now(), null));
         IncidentService service = new IncidentService(depot);
+
         // Act : exporter les incidents
         String csv = service.exporterCsv();
+
         // Assert : vérifier la description
         assertTrue(csv.contains("\"Écran figé\""));
     }
