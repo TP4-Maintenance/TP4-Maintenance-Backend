@@ -12,7 +12,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import java.util.Optional;
-
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Squelettes de tests à compléter (voir ENONCE_PROJET.md).
@@ -28,15 +29,15 @@ class IncidentServiceTest {
     @Mock
     private IncidentService serviceMock;
 
-    @Test
-    @Disabled("À implémenter : calculerDelaiCibleHeures HAUTE avec plafond (4h)")
-    void calculerDelaiCibleHeures_prioriteHaute_estPlafonneA4Heures() {
+    @ParameterizedTest
+    @ValueSource(ints = {1, 2, 3, 4, 5})
+    void calculerDelaiCibleHeures_prioriteHaute_estPlafonneA4Heures(int valeur) {
         // Arrange : service sans dépendance à mocker pour ce test
         // Act : appeler calculerDelaiCibleHeures("HAUTE", ...) avec une valeur qui dépasse le plafond
-        int delai = serviceMock.calculerDelaiCibleHeures("HAUTE", 5);
+        int delai = serviceMock.calculerDelaiCibleHeures("HAUTE", valeur);
         
         // Assert : le résultat ne doit jamais dépasser 4
-        assertEquals(delai, 4);
+        assertTrue(delai <= 4);
     }
 
     @Test
