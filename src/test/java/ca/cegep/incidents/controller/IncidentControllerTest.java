@@ -10,6 +10,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import ca.cegep.incidents.model.Commentaire;
+import java.time.Instant;
+import java.util.List;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.BDDMockito.given;
@@ -17,6 +20,9 @@ import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import org.springframework.http.MediaType;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+
 
 @ExtendWith(MockitoExtension.class)
 class IncidentControllerTest {
@@ -52,4 +58,32 @@ class IncidentControllerTest {
         //verify: si donne le meme chiffre
         verify(service).trouver(1L);
     }
+    @Test
+    void ajouterCommentaire_retourne201() throws Exception {
+    // Arrange : préparer le commentaire
+    String json = "{\"texte\": \"Test commentaire\",\"auteur\": \"Etudiant\"}";
+    // Act : envoyer la requête POST
+    mockMvc.perform(post("/api/incidents/1/commentaires")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(json))
+        // Assert : vérifier le code HTTP
+        .andExpect(status().isCreated());
+        // Assert : vérifier l'appel au service
+        verify(service).ajouterCommentaire(1L, "Test commentaire", "Etudiant");
+}
+    @Test
+    void listerCommentaires_retourneLesCommentaires() throws Exception {
+        // Arrange : préparer un commentaire
+        Commentaire commentaire = new Commentaire(
+                "Test commentaire", Instant.now(), "Etudiant");
+        given(service.listerCommentaires(1L)).willReturn(List.of(commentaire));
+        // Act et Assert : appeler la route et vérifier le résultat
+        mockMvc.perform(get("/api/incidents/1/commentaires"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].texte").value("Test commentaire"))
+                .andExpect(jsonPath("$[0].auteur").value("Etudiant"));
+        verify(service).listerCommentaires(1L);
+    }
+    
 }
