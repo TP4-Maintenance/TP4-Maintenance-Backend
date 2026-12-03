@@ -1,5 +1,6 @@
 package ca.cegep.incidents.service;
 
+import ca.cegep.incidents.dto.IncidentRequest;
 import ca.cegep.incidents.exception.RessourceIntrouvableException;
 import ca.cegep.incidents.model.Incident;
 import ca.cegep.incidents.repository.IncidentRepository;
@@ -30,37 +31,37 @@ public class IncidentService {
 
     // NOTE (bogue connu, à corriger) : posteId n'est jamais validé ici contre PosteRepository.
     // Un incident peut donc être créé avec un posteId qui ne correspond à aucun poste existant.
-    public Incident creer(String description, Priorite priorite, Long posteId, String technicienAssigne) {
-        if (description == null || description.isBlank()) {
-            throw new IllegalArgumentException("La description est obligatoire");
-        }
-        if (priorite == null || priorite != priorite.HAUTE || priorite != priorite.MOYENNE || priorite != priorite.BASSE) {
-            throw new IllegalArgumentException("La priorité est obligatoire");
-        }
-        if (posteId == null) {
-            throw new IllegalArgumentException("Le posteId est obligatoire");
-        }
-        Incident incident = new Incident(null, description, priorite, Statut.OUVERT, posteId,
-                LocalDateTime.now(), technicienAssigne);
+    public Incident creer(IncidentRequest requete) {
+        valider(requete);
+        Incident incident = new Incident(null, requete.description(), requete.priorite(), Statut.OUVERT,
+                requete.posteId(), LocalDateTime.now(), requete.technicienAssigne());
         return repository.save(incident);
     }
 
-    public Incident modifier(Long id, String description, Priorite priorite, Long posteId, String technicienAssigne) {
+    public Incident modifier(Long id, IncidentRequest requete) {
         Incident incident = trouver(id);
-        if (description == null || description.isBlank()) {
+        valider(requete);
+        incident.setDescription(requete.description());
+        incident.setPriorite(requete.priorite());
+        incident.setPosteId(requete.posteId());
+        incident.setTechnicienAssigne(requete.technicienAssigne());
+        return repository.save(incident);
+    }
+
+    /** Validation commune à creer et modifier. */
+    private void valider(IncidentRequest requete) {
+        if (requete == null) {
+            throw new IllegalArgumentException("Les données de l'incident sont obligatoires");
+        }
+        if (requete.description() == null || requete.description().isBlank()) {
             throw new IllegalArgumentException("La description est obligatoire");
         }
-        if (priorite == null || priorite != priorite.HAUTE || priorite != priorite.MOYENNE || priorite != priorite.BASSE) {
+        if (requete.priorite() == null) {
             throw new IllegalArgumentException("La priorité est obligatoire");
         }
-        if (posteId == null) {
+        if (requete.posteId() == null) {
             throw new IllegalArgumentException("Le posteId est obligatoire");
         }
-        incident.setDescription(description);
-        incident.setPriorite(priorite);
-        incident.setPosteId(posteId);
-        incident.setTechnicienAssigne(technicienAssigne);
-        return repository.save(incident);
     }
 
     public void supprimer(Long id) {
@@ -147,18 +148,20 @@ public class IncidentService {
         }
         return delai;
     }
-    public String exporterCsv() {
-    // Entête du fichier CSV
-    // // Format compatible avec Excel ;
-    StringBuilder csv = new StringBuilder(
-        "\uFEFFid;description;priorite;statut\n");
-    // Parcourir les incidents
-     for (Incident incident : repository.findAll()) {
-        csv.append(incident.getId() + ";");
-        csv.append("\"" + incident.getDescription().replace("\"", "\"\"") + "\";");
-        csv.append(incident.getPriorite() + ";");
-        csv.append(incident.getStatut() + "\n");}
-    // Retourner le contenu du CSV
-    return csv.toString();}
-}
 
+    public String exporterCsv() {
+        // Entête du fichier CSV
+        // Format compatible avec Excel ;
+        StringBuilder csv = new StringBuilder(
+                "\uFEFFid;description;priorite;statut\n");
+        // Parcourir les incidents
+        for (Incident incident : repository.findAll()) {
+            csv.append(incident.getId() + ";");
+            csv.append("\"" + incident.getDescription().replace("\"", "\"\"") + "\";");
+            csv.append(incident.getPriorite() + ";");
+            csv.append(incident.getStatut() + "\n");
+        }
+        // Retourner le contenu du CSV
+        return csv.toString();
+    }
+}

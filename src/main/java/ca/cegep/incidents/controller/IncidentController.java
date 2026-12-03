@@ -1,4 +1,6 @@
 package ca.cegep.incidents.controller;
+
+import ca.cegep.incidents.dto.IncidentRequest;
 import ca.cegep.incidents.model.ChangementStatut;
 import ca.cegep.incidents.model.Incident;
 import ca.cegep.incidents.service.IncidentService;
@@ -6,7 +8,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.http.ResponseEntity;
 import ca.cegep.incident.common.Statut;
-import ca.cegep.incident.common.Priorite;
 
 import java.util.List;
 import java.util.Map;
@@ -29,31 +30,23 @@ public class IncidentController {
 
     @GetMapping("/{id}")
     public Incident trouver(@PathVariable Long id) {
-    return service.trouver(id);
-}
+        return service.trouver(id);
+    }
 
     @GetMapping("/{id}/historique")
     public List<ChangementStatut> historique(@PathVariable Long id) {
-    return service.trouver(id).historique();
-}
+        return service.trouver(id).historique();
+    }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Incident creer(@RequestBody Map<String, Object> corps) {
-        String description = (String) corps.get("description");
-        Priorite priorite = (Priorite) corps.get("priorite");
-        Long posteId = Long.valueOf(corps.get("posteId").toString());
-        String technicienAssigne = (String) corps.get("technicienAssigne");
-        return service.creer(description, priorite, posteId, technicienAssigne);
+    public Incident creer(@RequestBody IncidentRequest requete) {
+        return service.creer(requete);
     }
 
     @PutMapping("/{id}")
-    public Incident modifier(@PathVariable Long id, @RequestBody Map<String, Object> corps) {
-        String description = (String) corps.get("description");
-        Priorite priorite = (Priorite) corps.get("priorite");
-        Long posteId = Long.valueOf(corps.get("posteId").toString());
-        String technicienAssigne = (String) corps.get("technicienAssigne");
-        return service.modifier(id, description, priorite, posteId, technicienAssigne);
+    public Incident modifier(@PathVariable Long id, @RequestBody IncidentRequest requete) {
+        return service.modifier(id, requete);
     }
 
     @PatchMapping("/{id}/statut")
@@ -78,11 +71,13 @@ public class IncidentController {
         Incident incident = service.trouver(id);
         return Map.of("delaiCibleHeures", service.calculerDelaiCibleHeures(incident.getPriorite(), heuresEcoulees));
     }
+
     // Télécharger la liste des incidents en CSV
-        @GetMapping("/export")
-        public ResponseEntity<String> exporterCsv() {return ResponseEntity.ok()
-        .header("Content-Disposition", "attachment; filename=incidents.csv")
-        .header("Content-Type", "text/csv; charset=UTF-8")
-        .body(service.exporterCsv());
-}
+    @GetMapping("/export")
+    public ResponseEntity<String> exporterCsv() {
+        return ResponseEntity.ok()
+                .header("Content-Disposition", "attachment; filename=incidents.csv")
+                .header("Content-Type", "text/csv; charset=UTF-8")
+                .body(service.exporterCsv());
+    }
 }
