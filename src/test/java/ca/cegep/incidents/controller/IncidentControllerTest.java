@@ -10,6 +10,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 
 import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.BDDMockito.given;
@@ -52,4 +54,19 @@ class IncidentControllerTest {
         //verify: si donne le meme chiffre
         verify(service).trouver(1L);
     }
+    @Test
+    void exporterCsv_retourneLeFichier() throws Exception {
+    // Arrange : préparer le contenu CSV
+    String csv = "\uFEFFid;description;priorite;statut\n";
+    given(service.exporterCsv()).willReturn(csv);
+
+    // Act et Assert : vérifier si la route http retourne le bon file, header  et content type
+    mockMvc.perform(get("/api/incidents/export"))
+        .andExpect(status().isOk())
+        .andExpect(header().string("Content-Disposition",
+            "attachment; filename=incidents.csv"))
+        .andExpect(content().string(csv));
+    // verify que le service a été appelé
+    verify(service).exporterCsv();
+}
 }

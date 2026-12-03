@@ -4,6 +4,7 @@ import ca.cegep.incidents.model.Incident;
 import ca.cegep.incidents.service.IncidentService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.http.ResponseEntity;
 
 import java.util.List;
 import java.util.Map;
@@ -74,4 +75,11 @@ public class IncidentController {
         Incident incident = service.trouver(id);
         return Map.of("delaiCibleHeures", service.calculerDelaiCibleHeures(incident.getPriorite(), heuresEcoulees));
     }
+    // Télécharger la liste des incidents en CSV
+        @GetMapping("/export")
+        public ResponseEntity<String> exporterCsv() {return ResponseEntity.ok()
+        .header("Content-Disposition", "attachment; filename=incidents.csv")
+        .header("Content-Type", "text/csv; charset=UTF-8")
+        .body(service.exporterCsv());
+}
 }
