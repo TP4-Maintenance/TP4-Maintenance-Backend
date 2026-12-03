@@ -1,4 +1,4 @@
-package ca.cegep.incident.common;
+package ca.cegep.incidents.common;
 
 public enum Statut {
     OUVERT,

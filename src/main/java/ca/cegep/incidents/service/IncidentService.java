@@ -1,11 +1,11 @@
 package ca.cegep.incidents.service;
 
-import ca.cegep.incidents.dto.IncidentRequest;
+import ca.cegep.incidents.common.request.IncidentRequest;
 import ca.cegep.incidents.exception.RessourceIntrouvableException;
 import ca.cegep.incidents.model.Incident;
 import ca.cegep.incidents.repository.IncidentRepository;
-import ca.cegep.incident.common.Statut;
-import ca.cegep.incident.common.Priorite;
+import ca.cegep.incidents.common.Statut;
+import ca.cegep.incidents.common.Priorite;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;

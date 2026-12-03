@@ -1,8 +1,8 @@
 package ca.cegep.incidents.repository;
 
 import ca.cegep.incidents.model.Incident;
-import ca.cegep.incident.common.Statut;
-import ca.cegep.incident.common.Priorite;
+import ca.cegep.incidents.common.Statut;
+import ca.cegep.incidents.common.Priorite;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;

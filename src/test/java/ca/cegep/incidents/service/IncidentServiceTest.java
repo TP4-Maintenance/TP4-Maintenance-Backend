@@ -2,8 +2,9 @@ package ca.cegep.incidents.service;
 import ca.cegep.incidents.repository.IncidentRepository;
 import ca.cegep.incidents.service.IncidentService;
 import ca.cegep.incidents.model.Incident;
-import ca.cegep.incident.common.Statut;
-import ca.cegep.incident.common.Priorite;
+import ca.cegep.incidents.common.Statut;
+import ca.cegep.incidents.common.Priorite;
+import ca.cegep.incidents.common.request.IncidentRequest;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
@@ -47,10 +48,11 @@ class IncidentServiceTest {
         // Arrange : mock repository.findById(...) retournant un incident avec statut FERME
         IncidentService serviceInc = new IncidentService(repository);
         Incident incidentFerme = new Incident(1L, "Panne réseau", Priorite.HAUTE, Statut.FERME, 10L, LocalDateTime.now(), "Alice");
+        IncidentRequest requete = new IncidentRequest(null, null, null, null);
         when(repository.findById(1L)).thenReturn(Optional.of(incidentFerme));
 
         // Act + Assert : assertThrows(IllegalStateException.class, () -> ...)
-        assertThrows(IllegalArgumentException.class, () -> serviceInc.modifier(1L, null, null, null, null));
+        assertThrows(IllegalArgumentException.class, () -> serviceInc.modifier(1L, requete));
 
         // Vérifiez aussi que repository.save(...) n'est jamais appelé (verify(repository, never())...)
         verify(repository, times(0)).save(any());
@@ -60,10 +62,11 @@ class IncidentServiceTest {
     void creer_incidentValide_estSauvegardeParLeRepository() {
         // Arrange : when(repository.save(any())).thenAnswer(...) pour retourner l'argument
         IncidentService serviceInc = new IncidentService(repository);
+        IncidentRequest requete = new IncidentRequest("Écran noir", Priorite.HAUTE, 1L, "John Doe");
         when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         // Act : service.creer(...)
-        Incident incident = serviceInc.creer("Écran noir", Priorite.HAUTE, 1L, "John Doe");
+        Incident incident = serviceInc.creer(requete);
 
         // Assert : verify(repository).save(any())
         assertAll(

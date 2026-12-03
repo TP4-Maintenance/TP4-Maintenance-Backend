@@ -1,13 +1,13 @@
 package ca.cegep.incidents.controller;
 
-import ca.cegep.incidents.dto.IncidentRequest;
+import ca.cegep.incidents.common.request.IncidentRequest;
 import ca.cegep.incidents.model.ChangementStatut;
 import ca.cegep.incidents.model.Incident;
 import ca.cegep.incidents.service.IncidentService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.http.ResponseEntity;
-import ca.cegep.incident.common.Statut;
+import ca.cegep.incidents.common.Statut;
 
 import java.util.List;
 import java.util.Map;
