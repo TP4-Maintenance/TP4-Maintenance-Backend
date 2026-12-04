@@ -8,7 +8,6 @@ import ca.cegep.incidents.repository.IncidentRepository;
 import ca.cegep.incidents.common.Statut;
 import ca.cegep.incidents.common.Priorite;
 import org.springframework.stereotype.Service;
-import ca.cegep.incidents.utils.CalculerDelai;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -19,7 +18,6 @@ import java.util.List;
 public class IncidentService {
 
     private final IncidentRepository repository;
-    private final CalculerDelai calculerDelai = new CalculerDelai();
 
     public IncidentService(IncidentRepository repository) {
         this.repository = repository;
@@ -131,15 +129,7 @@ public class IncidentService {
      * (voir aussi le smell Primitive Obsession documenté sur {@link ca.cegep.incidents.model.Incident}).
      */
     public int calculerDelaiCibleHeures(Priorite priorite, int heuresEcoulees) {
-        if (heuresEcoulees > 0) {
-            if (priorite.equals(Priorite.HAUTE))
-                return calculerDelai.haute(heuresEcoulees * 2);
-            else if (priorite.equals(Priorite.MOYENNE))
-                return calculerDelai.moyenne(heuresEcoulees);
-            else
-                return calculerDelai.basse(heuresEcoulees / 2);
-        }
-        return 0;
+        return priorite.delaiCible(heuresEcoulees);
     }
 
     // Ajouter un commentaire
