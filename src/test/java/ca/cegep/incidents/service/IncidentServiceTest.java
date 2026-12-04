@@ -3,6 +3,7 @@ package ca.cegep.incidents.service;
 import ca.cegep.incidents.repository.IncidentRepository;
 import ca.cegep.incidents.model.Incident;
 import ca.cegep.incidents.common.Statut;
+import ca.cegep.incidents.common.PlafondDelai;
 import ca.cegep.incidents.common.Priorite;
 import ca.cegep.incidents.common.request.IncidentRequest;
 import java.time.LocalDateTime;
@@ -15,6 +16,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import java.util.Optional;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
@@ -34,12 +36,32 @@ class IncidentServiceTest {
     @ParameterizedTest
     @ValueSource(ints = {1, 2, 3, 4, 5})
     void calculerDelaiCibleHeures_prioriteHaute_estPlafonneA4Heures(int valeur) {
-        // Arrange : service sans dépendance à mocker pour ce test
-        // Act : appeler calculerDelaiCibleHeures(Priorite.HAUTE, ...) avec une valeur qui dépasse le plafond
-        int delai = serviceMock.calculerDelaiCibleHeures(Priorite.HAUTE, valeur);
-        
-        // Assert : le résultat ne doit jamais dépasser 4
-        assertTrue(delai <= 4);
+        // Arrange : vrai service (le repository n'est pas utilisé par ce calcul)
+        IncidentService service = new IncidentService(repository);
+
+        // Act : appeler calculerDelaiCibleHeures(Priorite.HAUTE, ...)
+        int delai = service.calculerDelaiCibleHeures(Priorite.HAUTE, valeur);
+
+        // Assert : le résultat ne doit jamais dépasser le plafond de 4
+        assertTrue(delai <= PlafondDelai.PLAFONDS_HAUTE);
+        assertEquals(Math.min(valeur * 2, PlafondDelai.PLAFONDS_HAUTE), delai);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "HAUTE, 0", 
+        "MOYENNE, -10", 
+        "BASSE, -500"
+    })
+    void calculerDelaiCibleHeures_peuImporteLaPriorite_est0(String statut, int valeur) {
+        // Arrange : vrai service (le repository n'est pas utilisé par ce calcul)
+        IncidentService service = new IncidentService(repository);
+
+        // Act : appeler calculerDelaiCibleHeures(...)
+        int delai = service.calculerDelaiCibleHeures(Priorite.valueOf(statut), valeur);
+
+        // Assert : le résultat doit toujours etre 0
+        assertEquals(0, delai);
     }
 
     @Test

@@ -106,13 +106,13 @@ public class IncidentService {
         return repository.save(incident);
     }
 
-    private void validerTechnicien(String technicien) {
+    public void validerTechnicien(String technicien) {
         if (technicien == null || technicien.isBlank()) {
             throw new IllegalArgumentException("Le nom du technicien est obligatoire");
         }
     }
 
-    private StringBuilder formaterNom(String technicien) {
+    public StringBuilder formaterNom(String technicien) {
         String nomNettoye = technicien.trim();
         StringBuilder nomFormater = new StringBuilder();
         for (int i = 0; i < nomNettoye.length(); i++) {
@@ -126,12 +126,12 @@ public class IncidentService {
         return nomFormater;
     }
 
-    private void transitionStatut(Incident incident) {
+    public void transitionStatut(Incident incident) {
         if (incident.getStatut().equals(Statut.EN_COURS)) incident.setStatut(Statut.EN_COURS);
         else incident.setStatut(Statut.ASSIGNE);
     }
 
-    private void logAssignation(Incident incident) {
+    public void logAssignation(Incident incident) {
         System.out.println("Technicien " + incident.getTechnicienAssigne()
                 + " assigné à l'incident #" + incident.getId());
     }
