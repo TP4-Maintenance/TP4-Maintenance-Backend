@@ -84,8 +84,7 @@ public class IncidentController {
             @RequestBody Map<String, String> corps) {
 
         service.ajouterCommentaire(id, corps.get("texte"), corps.get("auteur"));
-    }   
-}
+    }
 
     // Télécharger la liste des incidents en CSV
     @GetMapping("/export")
