@@ -2,12 +2,14 @@ package ca.cegep.incidents.service;
 
 import ca.cegep.incidents.common.request.IncidentRequest;
 import ca.cegep.incidents.exception.RessourceIntrouvableException;
+import ca.cegep.incidents.model.Commentaire;
 import ca.cegep.incidents.model.Incident;
 import ca.cegep.incidents.repository.IncidentRepository;
 import ca.cegep.incidents.common.Statut;
 import ca.cegep.incidents.common.Priorite;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -149,6 +151,19 @@ public class IncidentService {
         return delai;
     }
 
+    // Ajouter un commentaire
+    public void ajouterCommentaire(Long id, String texte, String auteur) {
+        Incident incident = trouver(id);
+        Commentaire commentaire = new Commentaire(texte, Instant.now(), auteur);
+        incident.ajouterCommentaire(commentaire);
+        repository.save(incident);
+    }
+  
+    // Récupérer les commentaires
+    public List<Commentaire> listerCommentaires(Long id) {
+        return trouver(id).getCommentaires();
+    }
+  
     public String exporterCsv() {
         // Entête du fichier CSV
         // Format compatible avec Excel ;

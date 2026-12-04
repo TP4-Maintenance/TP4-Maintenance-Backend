@@ -1,4 +1,5 @@
 package ca.cegep.incidents.service;
+
 import ca.cegep.incidents.repository.IncidentRepository;
 import ca.cegep.incidents.service.IncidentService;
 import ca.cegep.incidents.model.Incident;
@@ -11,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import ca.cegep.incidents.model.Commentaire;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -90,5 +92,16 @@ class IncidentServiceTest {
 
         // Assert : vérifier la description
         assertTrue(csv.contains("\"Écran figé\""));
+    }
+  
+    @Test
+    void ajouterCommentaire_estEnregistre() {
+        // Arrange : préparer le service
+        IncidentRepository depot = new IncidentRepository();
+        IncidentService service = new IncidentService(depot);
+        // Act : ajouter un commentaire
+        service.ajouterCommentaire(1L, "Le problème persiste", "Etudiant");
+        // Assert : vérifier que le commentaire est enregistré
+        assertEquals(1, service.listerCommentaires(1L).size());
     }
 }

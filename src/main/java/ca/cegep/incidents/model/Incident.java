@@ -22,6 +22,7 @@ public class Incident {
     private Priorite priorite; // BASSE, MOYENNE ou HAUTE
     private Statut statut; // OUVERT, ASSIGNE, EN_COURS, RESOLU ou FERME
     private final List<ChangementStatut> historique = new ArrayList<>();
+    private final List<Commentaire> commentaires = new ArrayList<>();
     private Long posteId;
     private LocalDateTime dateSignalement;
     private String technicienAssigne;
@@ -82,6 +83,7 @@ public class Incident {
     public List<ChangementStatut> historique() {
         return List.copyOf(historique);
     }
+    
 
     public Long getPosteId() {
         return posteId;
@@ -106,4 +108,11 @@ public class Incident {
     public void setTechnicienAssigne(String technicienAssigne) {
         this.technicienAssigne = technicienAssigne;
     }
+    // Ajouter un commentaire à l'incident
+    public void ajouterCommentaire(Commentaire commentaire) {
+        commentaires.add(commentaire);}
+    // Récupérer les commentaires de l'incident
+    public List<Commentaire> getCommentaires() {
+        return commentaires;
+}
 }

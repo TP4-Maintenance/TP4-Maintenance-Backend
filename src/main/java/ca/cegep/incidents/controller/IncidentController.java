@@ -6,8 +6,9 @@ import ca.cegep.incidents.model.Incident;
 import ca.cegep.incidents.service.IncidentService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.http.ResponseEntity;
+import ca.cegep.incidents.model.Commentaire;
 import ca.cegep.incidents.common.Statut;
+import org.springframework.http.ResponseEntity;
 
 import java.util.List;
 import java.util.Map;
@@ -71,6 +72,20 @@ public class IncidentController {
         Incident incident = service.trouver(id);
         return Map.of("delaiCibleHeures", service.calculerDelaiCibleHeures(incident.getPriorite(), heuresEcoulees));
     }
+  
+    @GetMapping("/{id}/commentaires")
+    public List<Commentaire> listerCommentaires(@PathVariable Long id) {
+        return service.listerCommentaires(id);
+    }
+  
+    @PostMapping("/{id}/commentaires")
+    @ResponseStatus(HttpStatus.CREATED)
+    public void ajouterCommentaire(@PathVariable Long id,
+            @RequestBody Map<String, String> corps) {
+
+        service.ajouterCommentaire(id, corps.get("texte"), corps.get("auteur"));
+    }   
+}
 
     // Télécharger la liste des incidents en CSV
     @GetMapping("/export")
