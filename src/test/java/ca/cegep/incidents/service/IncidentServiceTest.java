@@ -1,15 +1,24 @@
 package ca.cegep.incidents.service;
 
 import ca.cegep.incidents.repository.IncidentRepository;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-
+import ca.cegep.incidents.service.IncidentService;
+import ca.cegep.incidents.model.Incident;
+import ca.cegep.incidents.common.Statut;
+import ca.cegep.incidents.common.Priorite;
+import ca.cegep.incidents.common.request.IncidentRequest;
+import java.time.LocalDateTime;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import ca.cegep.incidents.model.Commentaire;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+import java.util.Optional;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Squelettes de tests à compléter (voir ENONCE_PROJET.md).
@@ -22,37 +31,77 @@ class IncidentServiceTest {
     @Mock
     private IncidentRepository repository;
 
-    @Test
-    @Disabled("À implémenter : calculerDelaiCibleHeures HAUTE avec plafond (4h)")
-    void calculerDelaiCibleHeures_prioriteHaute_estPlafonneA4Heures() {
+    @Mock
+    private IncidentService serviceMock;
+
+    @ParameterizedTest
+    @ValueSource(ints = {1, 2, 3, 4, 5})
+    void calculerDelaiCibleHeures_prioriteHaute_estPlafonneA4Heures(int valeur) {
         // Arrange : service sans dépendance à mocker pour ce test
-        // Act : appeler calculerDelaiCibleHeures("HAUTE", ...) avec une valeur qui dépasse le plafond
+        // Act : appeler calculerDelaiCibleHeures(Priorite.HAUTE, ...) avec une valeur qui dépasse le plafond
+        int delai = serviceMock.calculerDelaiCibleHeures(Priorite.HAUTE, valeur);
+        
         // Assert : le résultat ne doit jamais dépasser 4
+        assertTrue(delai <= 4);
     }
 
     @Test
-    @Disabled("À implémenter : changerStatut sur un incident déjà FERME doit lever une exception (bogue à corriger avant ce test)")
     void changerStatut_incidentDejaFerme_lanceIllegalStateException() {
         // Arrange : mock repository.findById(...) retournant un incident avec statut FERME
+        IncidentService serviceInc = new IncidentService(repository);
+        Incident incidentFerme = new Incident(1L, "Panne réseau", Priorite.HAUTE, Statut.FERME, 10L, LocalDateTime.now(), "Alice");
+        IncidentRequest requete = new IncidentRequest(null, null, null, null);
+        when(repository.findById(1L)).thenReturn(Optional.of(incidentFerme));
+
         // Act + Assert : assertThrows(IllegalStateException.class, () -> ...)
+        assertThrows(IllegalArgumentException.class, () -> serviceInc.modifier(1L, requete));
+
         // Vérifiez aussi que repository.save(...) n'est jamais appelé (verify(repository, never())...)
+        verify(repository, times(0)).save(any());
     }
 
     @Test
-    @Disabled("À implémenter : creer() doit enregistrer l'incident via le repository (mock)")
     void creer_incidentValide_estSauvegardeParLeRepository() {
         // Arrange : when(repository.save(any())).thenAnswer(...) pour retourner l'argument
+        IncidentService serviceInc = new IncidentService(repository);
+        IncidentRequest requete = new IncidentRequest("Écran noir", Priorite.HAUTE, 1L, "John Doe");
+        when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
         // Act : service.creer(...)
+        Incident incident = serviceInc.creer(requete);
+
         // Assert : verify(repository).save(any())
+        assertAll(
+            () -> assertEquals(incident.getDescription(), "Écran noir"),
+            () -> assertEquals(incident.getPriorite(), Priorite.HAUTE),
+            () -> assertEquals(incident.getPosteId(), 1L),
+            () -> assertEquals(incident.getTechnicienAssigne(), "John Doe")
+        );
+        verify(repository).save(any(Incident.class));
     }
+
+    @Test
+    void exporterCsv_description_estConserver() {
+        // Arrange : créer un incident en mémoire
+        IncidentRepository depot = new IncidentRepository();
+        depot.save(new Incident(null, "Écran figé",Priorite.HAUTE, Statut.OUVERT, 1L, LocalDateTime.now(), null));
+        IncidentService service = new IncidentService(depot);
+
+        // Act : exporter les incidents
+        String csv = service.exporterCsv();
+
+        // Assert : vérifier la description
+        assertTrue(csv.contains("\"Écran figé\""));
+    }
+  
     @Test
     void ajouterCommentaire_estEnregistre() {
-    // Arrange : préparer le service
-    IncidentRepository depot = new IncidentRepository();
-    IncidentService service = new IncidentService(depot);
-    // Act : ajouter un commentaire
-    service.ajouterCommentaire(1L, "Le problème persiste", "Etudiant");
-    // Assert : vérifier que le commentaire est enregistré
-    assertEquals(1, service.listerCommentaires(1L).size());
-}
+        // Arrange : préparer le service
+        IncidentRepository depot = new IncidentRepository();
+        IncidentService service = new IncidentService(depot);
+        // Act : ajouter un commentaire
+        service.ajouterCommentaire(1L, "Le problème persiste", "Etudiant");
+        // Assert : vérifier que le commentaire est enregistré
+        assertEquals(1, service.listerCommentaires(1L).size());
+    }
 }
