@@ -1,13 +1,11 @@
 package ca.cegep.incidents.service;
+
 import ca.cegep.incidents.repository.IncidentRepository;
-import ca.cegep.incidents.model.Incident;
-import java.time.LocalDateTime;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Squelettes de tests à compléter (voir ENONCE_PROJET.md).
@@ -42,17 +40,5 @@ class IncidentServiceTest {
         // Arrange : when(repository.save(any())).thenAnswer(...) pour retourner l'argument
         // Act : service.creer(...)
         // Assert : verify(repository).save(any())
-    }
-
-    @Test
-    void exporterCsv_description_estConserver() {
-        // Arrange : créer un incident en mémoire
-        IncidentRepository depot = new IncidentRepository();
-        depot.save(new Incident(null, "Écran figé","HAUTE", "OUVERT", 1L, LocalDateTime.now(), null));
-        IncidentService service = new IncidentService(depot);
-        // Act : exporter les incidents
-        String csv = service.exporterCsv();
-        // Assert : vérifier la description
-        assertTrue(csv.contains("\"Écran figé\""));
     }
 }

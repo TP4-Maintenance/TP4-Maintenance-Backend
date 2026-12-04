@@ -145,18 +145,4 @@ public class IncidentService {
         }
         return delai;
     }
-    public String exporterCsv() {
-    // Entête du fichier CSV
-    // // Format compatible avec Excel ;
-    StringBuilder csv = new StringBuilder(
-        "\uFEFFid;description;priorite;statut\n");
-    // Parcourir les incidents
-     for (Incident incident : repository.findAll()) {
-        csv.append(incident.getId() + ";");
-        csv.append("\"" + incident.getDescription().replace("\"", "\"\"") + "\";");
-        csv.append(incident.getPriorite() + ";");
-        csv.append(incident.getStatut() + "\n");}
-    // Retourner le contenu du CSV
-    return csv.toString();}
 }
-
