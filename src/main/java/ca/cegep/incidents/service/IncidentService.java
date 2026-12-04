@@ -88,37 +88,52 @@ public class IncidentService {
     public Incident assignerTechnicien(Long id, String technicien) {
         Incident incident = trouver(id);
 
+        // validation
+        validerTechnicien(technicien);
+
+        // mise en forme du nom
+        StringBuilder nomMisEnForme = formaterNom(technicien);
+
+        // assignation du technicien
+        incident.setTechnicienAssigne(nomMisEnForme.toString());
+
+        // transition de statut
+        transitionStatut(incident);
+
+        // journalisation
+        logAssignation(incident);
+
+        return repository.save(incident);
+    }
+
+    private void validerTechnicien(String technicien) {
         if (technicien == null || technicien.isBlank()) {
             throw new IllegalArgumentException("Le nom du technicien est obligatoire");
         }
+    }
 
+    private StringBuilder formaterNom(String technicien) {
         String nomNettoye = technicien.trim();
-        StringBuilder nomMisEnForme = new StringBuilder();
+        StringBuilder nomFormater = new StringBuilder();
         for (int i = 0; i < nomNettoye.length(); i++) {
             char caractere = nomNettoye.charAt(i);
             if (i == 0) {
-                nomMisEnForme.append(Character.toUpperCase(caractere));
+                nomFormater.append(Character.toUpperCase(caractere));
             } else {
-                nomMisEnForme.append(Character.toLowerCase(caractere));
+                nomFormater.append(Character.toLowerCase(caractere));
             }
         }
+        return nomFormater;
+    }
 
-        incident.setTechnicienAssigne(nomMisEnForme.toString());
+    private void transitionStatut(Incident incident) {
+        if (incident.getStatut().equals(Statut.EN_COURS)) incident.setStatut(Statut.EN_COURS);
+        else incident.setStatut(Statut.ASSIGNE);
+    }
 
-        if (incident.getStatut().equals(Statut.OUVERT)) {
-            incident.setStatut(Statut.ASSIGNE);
-        } else if (incident.getStatut().equals(Statut.ASSIGNE)) {
-            incident.setStatut(Statut.ASSIGNE);
-        } else if (incident.getStatut().equals(Statut.EN_COURS)) {
-            incident.setStatut(Statut.EN_COURS);
-        } else {
-            incident.setStatut(Statut.ASSIGNE);
-        }
-
+    private void logAssignation(Incident incident) {
         System.out.println("Technicien " + incident.getTechnicienAssigne()
                 + " assigné à l'incident #" + incident.getId());
-
-        return repository.save(incident);
     }
 
     /**
