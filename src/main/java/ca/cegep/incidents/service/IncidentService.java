@@ -8,6 +8,7 @@ import ca.cegep.incidents.repository.IncidentRepository;
 import ca.cegep.incidents.common.Statut;
 import ca.cegep.incidents.common.Priorite;
 import org.springframework.stereotype.Service;
+import ca.cegep.incidents.utils.CalculerDelai;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -18,9 +19,7 @@ import java.util.List;
 public class IncidentService {
 
     private final IncidentRepository repository;
-    private static final int PLAFONDS_HAUTE = 4;
-    private static final int PLAFONDS_MOYENNE = 24;
-    private static final int PLAFONDS_BASSE = 72;
+    private final CalculerDelai calculerDelai = new CalculerDelai();
 
     public IncidentService(IncidentRepository repository) {
         this.repository = repository;
@@ -132,26 +131,16 @@ public class IncidentService {
      * (voir aussi le smell Primitive Obsession documenté sur {@link ca.cegep.incidents.model.Incident}).
      */
     public int calculerDelaiCibleHeures(Priorite priorite, int heuresEcoulees) {
-        int delai = 0;
-        if (heuresEcoulees > 0) {
-            if (priorite.equals(Priorite.HAUTE)) {
-                delai = heuresEcoulees * 2;
-                if (delai > PLAFONDS_HAUTE) {
-                    delai = PLAFONDS_HAUTE;
-                }
-            } else if (priorite.equals(Priorite.MOYENNE)) {
-                delai = heuresEcoulees;
-                if (delai > PLAFONDS_MOYENNE) {
-                    delai = PLAFONDS_MOYENNE;
-                }
-            } else {
-                delai = heuresEcoulees / 2;
-                if (delai > PLAFONDS_BASSE) {
-                    delai = PLAFONDS_BASSE;
-                }
-            }
+        if (heuresEcoulees < 0) {
+            return 0;
         }
-        return delai;
+
+        if (priorite.equals(Priorite.HAUTE))
+            return calculerDelai.haute(heuresEcoulees * 2);
+        else if (priorite.equals(Priorite.MOYENNE))
+            return calculerDelai.moyenne(heuresEcoulees);
+        else
+            return calculerDelai.basse(heuresEcoulees / 2);
     }
 
     // Ajouter un commentaire
