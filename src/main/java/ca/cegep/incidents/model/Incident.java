@@ -1,10 +1,6 @@
 package ca.cegep.incidents.model;
 
 import java.time.LocalDateTime;
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
 
 /**
  * MODÈLE : un incident signalé par un étudiant sur un {@link Poste} d'un local.
@@ -19,11 +15,9 @@ public class Incident {
     private String description;
     private String priorite; // BASSE, MOYENNE ou HAUTE
     private String statut; // OUVERT, ASSIGNE, EN_COURS, RESOLU ou FERME
-    private final List<ChangementStatut> historique = new ArrayList<>();
     private Long posteId;
     private LocalDateTime dateSignalement;
     private String technicienAssigne;
-    
 
     public Incident() {
     }
@@ -63,19 +57,12 @@ public class Incident {
         this.priorite = priorite;
     }
 
-      public String getStatut() {
+    public String getStatut() {
         return statut;
     }
 
     public void setStatut(String statut) {
-        if (!Objects.equals(this.statut, statut)) {
-            historique.add(new ChangementStatut(this.statut, statut, Instant.now()));
-        }
         this.statut = statut;
-    }
-
-    public List<ChangementStatut> historique() {
-        return List.copyOf(historique);
     }
 
     public Long getPosteId() {
