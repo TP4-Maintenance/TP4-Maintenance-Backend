@@ -18,6 +18,9 @@ import java.util.List;
 public class IncidentService {
 
     private final IncidentRepository repository;
+    private static final int PLAFONDS_HAUTE = 4;
+    private static final int PLAFONDS_MOYENNE = 24;
+    private static final int PLAFONDS_BASSE = 72;
 
     public IncidentService(IncidentRepository repository) {
         this.repository = repository;
@@ -133,18 +136,18 @@ public class IncidentService {
         if (heuresEcoulees > 0) {
             if (priorite.equals(Priorite.HAUTE)) {
                 delai = heuresEcoulees * 2;
-                if (delai > 4) {
-                    delai = 4;
+                if (delai > PLAFONDS_HAUTE) {
+                    delai = PLAFONDS_HAUTE;
                 }
             } else if (priorite.equals(Priorite.MOYENNE)) {
-                delai = heuresEcoulees * 1;
-                if (delai > 24) {
-                    delai = 24;
+                delai = heuresEcoulees;
+                if (delai > PLAFONDS_MOYENNE) {
+                    delai = PLAFONDS_MOYENNE;
                 }
             } else {
                 delai = heuresEcoulees / 2;
-                if (delai > 72) {
-                    delai = 72;
+                if (delai > PLAFONDS_BASSE) {
+                    delai = PLAFONDS_BASSE;
                 }
             }
         }
