@@ -17,6 +17,7 @@ import static org.mockito.Mockito.*;
 import java.util.Optional;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
@@ -122,5 +123,59 @@ class IncidentServiceTest {
         service.ajouterCommentaire(1L, "Le problème persiste", "Etudiant");
         // Assert : vérifier que le commentaire est enregistré
         assertEquals(1, service.listerCommentaires(1L).size());
+    }
+
+    @Test
+    void assignerTechnicien_incidentOuvert_formateNomEtPasseAAssigne() {
+        // Arrange : incident OUVERT, nom avec espaces et casse mélangée
+        IncidentService serviceInc = new IncidentService(repository);
+        Incident incident = new Incident(1L, "Écran noir", Priorite.HAUTE, Statut.OUVERT, 1L, LocalDateTime.now(), null);
+        when(repository.findById(1L)).thenReturn(Optional.of(incident));
+        when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        // Act
+        Incident resultat = serviceInc.assignerTechnicien(1L, "  jEAN  ");
+
+        // Assert : nom nettoyé et mis en forme, statut passé à ASSIGNE
+        assertAll(
+            () -> assertEquals("Jean", resultat.getTechnicienAssigne()),
+            () -> assertEquals(Statut.ASSIGNE, resultat.getStatut())
+        );
+        verify(repository).save(incident);
+    }
+
+    @Test
+    void assignerTechnicien_incidentEnCours_resteEnCours() {
+        // Arrange : incident déjà EN_COURS
+        IncidentService serviceInc = new IncidentService(repository);
+        Incident incident = new Incident(1L, "Écran noir", Priorite.HAUTE, Statut.EN_COURS, 1L, LocalDateTime.now(), null);
+        when(repository.findById(1L)).thenReturn(Optional.of(incident));
+        when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        // Act
+        Incident resultat = serviceInc.assignerTechnicien(1L, "alice");
+
+        // Assert : le statut ne change pas
+        assertAll(
+            () -> assertEquals("Alice", resultat.getTechnicienAssigne()),
+            () -> assertEquals(Statut.EN_COURS, resultat.getStatut())
+        );
+        verify(repository).save(incident);
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"", "   "})
+    void assignerTechnicien_nomVideOuNull_lanceIllegalArgumentException(String technicien) {
+        // Arrange : l'incident existe (trouver est appelé avant la validation)
+        IncidentService serviceInc = new IncidentService(repository);
+        Incident incident = new Incident(1L, "Écran noir", Priorite.HAUTE, Statut.OUVERT, 1L, LocalDateTime.now(), null);
+        when(repository.findById(1L)).thenReturn(Optional.of(incident));
+
+        // Act + Assert
+        assertThrows(IllegalArgumentException.class, () -> serviceInc.assignerTechnicien(1L, technicien));
+
+        // Rien n'est sauvegardé
+        verify(repository, never()).save(any());
     }
 }
