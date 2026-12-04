@@ -1,18 +1,15 @@
 package ca.cegep.incidents.service;
 
 import ca.cegep.incidents.repository.IncidentRepository;
-import ca.cegep.incidents.service.IncidentService;
 import ca.cegep.incidents.model.Incident;
 import ca.cegep.incidents.common.Statut;
 import ca.cegep.incidents.common.Priorite;
 import ca.cegep.incidents.common.request.IncidentRequest;
 import java.time.LocalDateTime;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import ca.cegep.incidents.model.Commentaire;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
