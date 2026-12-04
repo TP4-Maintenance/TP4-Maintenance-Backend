@@ -131,16 +131,15 @@ public class IncidentService {
      * (voir aussi le smell Primitive Obsession documenté sur {@link ca.cegep.incidents.model.Incident}).
      */
     public int calculerDelaiCibleHeures(Priorite priorite, int heuresEcoulees) {
-        if (heuresEcoulees < 0) {
-            return 0;
+        if (heuresEcoulees > 0) {
+            if (priorite.equals(Priorite.HAUTE))
+                return calculerDelai.haute(heuresEcoulees * 2);
+            else if (priorite.equals(Priorite.MOYENNE))
+                return calculerDelai.moyenne(heuresEcoulees);
+            else
+                return calculerDelai.basse(heuresEcoulees / 2);
         }
-
-        if (priorite.equals(Priorite.HAUTE))
-            return calculerDelai.haute(heuresEcoulees * 2);
-        else if (priorite.equals(Priorite.MOYENNE))
-            return calculerDelai.moyenne(heuresEcoulees);
-        else
-            return calculerDelai.basse(heuresEcoulees / 2);
+        return 0;
     }
 
     // Ajouter un commentaire
