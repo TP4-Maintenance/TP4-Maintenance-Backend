@@ -165,4 +165,27 @@ class IncidentControllerTest {
         // verify : le service reçoit bien l'enum
         verify(service).changerStatut(1L, Statut.EN_COURS);
     }
+    @Test
+void filtrerIncidents_prioriteHaute_retourne200() throws Exception {
+
+    // Arrange : préparer un incident
+    Incident incident = new Incident(
+            1L, "Écran noir", Priorite.HAUTE, Statut.OUVERT,
+            3L, LocalDateTime.now(), null);
+
+    given(service.filtrerIncidents(
+            Priorite.HAUTE, null, null, null, null))
+            .willReturn(List.of(incident));
+
+    // Act et Assert : vérifier la route et le résultat
+    mockMvc.perform(get("/api/incidents")
+            .param("priorite", "HAUTE"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$", hasSize(1)))
+            .andExpect(jsonPath("$[0].priorite").value("HAUTE"));
+
+    // Vérifier que le service a été appelé
+    verify(service).filtrerIncidents(
+            Priorite.HAUTE, null, null, null, null);
+}
 }
