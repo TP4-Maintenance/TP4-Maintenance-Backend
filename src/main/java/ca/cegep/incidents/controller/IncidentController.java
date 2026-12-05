@@ -1,17 +1,32 @@
 package ca.cegep.incidents.controller;
 
-import ca.cegep.incidents.common.request.IncidentRequest;
-import ca.cegep.incidents.model.ChangementStatut;
-import ca.cegep.incidents.model.Incident;
-import ca.cegep.incidents.service.IncidentService;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.*;
-import ca.cegep.incidents.model.Commentaire;
-import ca.cegep.incidents.common.Statut;
-import org.springframework.http.ResponseEntity;
-
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
+
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import ca.cegep.incidents.common.Priorite;
+import ca.cegep.incidents.common.Statut;
+import ca.cegep.incidents.common.request.IncidentRequest;
+import ca.cegep.incidents.model.ChangementStatut;
+import ca.cegep.incidents.model.Commentaire;
+import ca.cegep.incidents.model.Incident;
+import ca.cegep.incidents.service.IncidentService;
 
 /** CONTRÔLEUR REST : signalement et suivi des incidents. */
 @RestController
@@ -24,9 +39,21 @@ public class IncidentController {
         this.service = service;
     }
 
+    // Lister les incidents avec des filtres optionnels
     @GetMapping
-    public List<Incident> lister() {
-        return service.lister();
+    public List<Incident> lister(
+            @RequestParam(required = false) Priorite priorite,
+            @RequestParam(required = false) Statut statut,
+            @RequestParam(required = false) Long localId,
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateDebut,
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFin) {
+
+        return service.filtrerIncidents(
+                priorite, statut, localId,
+                dateDebut == null ? null : dateDebut.atStartOfDay(),
+                dateFin == null ? null : dateFin.atTime(LocalTime.MAX));
     }
 
     @GetMapping("/{id}")
@@ -46,18 +73,23 @@ public class IncidentController {
     }
 
     @PutMapping("/{id}")
-    public Incident modifier(@PathVariable Long id, @RequestBody IncidentRequest requete) {
+    public Incident modifier(@PathVariable Long id,
+            @RequestBody IncidentRequest requete) {
         return service.modifier(id, requete);
     }
 
     @PatchMapping("/{id}/statut")
-    public Incident changerStatut(@PathVariable Long id, @RequestBody Map<String, String> corps) {
+    public Incident changerStatut(@PathVariable Long id,
+            @RequestBody Map<String, String> corps) {
+
         Statut statut = Statut.valueOf(corps.get("statut").toUpperCase());
         return service.changerStatut(id, statut);
     }
 
     @PatchMapping("/{id}/assigner")
-    public Incident assignerTechnicien(@PathVariable Long id, @RequestBody Map<String, String> corps) {
+    public Incident assignerTechnicien(@PathVariable Long id,
+            @RequestBody Map<String, String> corps) {
+
         return service.assignerTechnicien(id, corps.get("technicien"));
     }
 
@@ -68,24 +100,30 @@ public class IncidentController {
     }
 
     @GetMapping("/{id}/delai-cible")
-    public Map<String, Integer> delaiCible(@PathVariable Long id, @RequestParam int heuresEcoulees) {
+    public Map<String, Integer> delaiCible(@PathVariable Long id,
+            @RequestParam int heuresEcoulees) {
+
         Incident incident = service.trouver(id);
-        return Map.of("delaiCibleHeures", service.calculerDelaiCibleHeures(incident.getPriorite(), heuresEcoulees));
+
+        return Map.of("delaiCibleHeures",
+                service.calculerDelaiCibleHeures(
+                        incident.getPriorite(), heuresEcoulees));
     }
-  
+
+    // Récupérer les commentaires
     @GetMapping("/{id}/commentaires")
     public List<Commentaire> listerCommentaires(@PathVariable Long id) {
         return service.listerCommentaires(id);
     }
-  
+
+    // Ajouter un commentaire
     @PostMapping("/{id}/commentaires")
     @ResponseStatus(HttpStatus.CREATED)
     public void ajouterCommentaire(@PathVariable Long id,
             @RequestBody Map<String, String> corps) {
 
         service.ajouterCommentaire(id, corps.get("texte"), corps.get("auteur"));
-    }   
-}
+    }
 
     // Télécharger la liste des incidents en CSV
     @GetMapping("/export")
