@@ -1,7 +1,5 @@
 # incidents-labo-api — Backend
 
-![Build](https://github.com/KevinEJean/TP4-Maintenance-Backend/actions/workflows/pipeline-ci.yml/badge.svg)
-
 API REST de signalement et de suivi des incidents sur les postes informatiques des locaux du Cégep.
 
 ## Démarrer le projet
@@ -72,8 +70,7 @@ Le projet passe de la version `v1.1.0` à `v2.0.0` (MAJOR), car le nouveau contr
 
 ## État du build
 
-<!-- Remplacez OWNER/REPO par l'organisation et le dépôt réels de votre équipe -->
-![Backend CI](https://github.com/OWNER/REPO/actions/workflows/backend-ci.yml/badge.svg)
+![Build](https://github.com/KevinEJean/TP4-Maintenance-Backend/actions/workflows/pipeline-ci.yml/badge.svg)
 
 ## Modèle de données
 
