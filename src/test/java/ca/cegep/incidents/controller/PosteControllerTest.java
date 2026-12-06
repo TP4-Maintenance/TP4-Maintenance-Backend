@@ -2,6 +2,7 @@ package ca.cegep.incidents.controller;
 
 import ca.cegep.incidents.model.Poste;
 import ca.cegep.incidents.service.PosteService;
+import ca.cegep.incidents.common.Etat;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,8 +36,8 @@ class PosteControllerTest {
     void lister_retourneTousLesPostes() throws Exception {
         // Arrange : préparer la liste retournée par le service
         given(service.lister()).willReturn(List.of(
-                new Poste(1L, "Poste 1", "FONCTIONNEL", 1L),
-                new Poste(2L, "Poste 2", "HORS_SERVICE", 1L)));
+                new Poste(1L, "Poste 1", Etat.FONCTIONNEL, 1L),
+                new Poste(2L, "Poste 2", Etat.HORS_SERVICE, 1L)));
 
         // Act : appeler la route
         // Assert : vérifier le http & json
@@ -44,7 +45,7 @@ class PosteControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(2)))
                 .andExpect(jsonPath("$[0].numero").value("Poste 1"))
-                .andExpect(jsonPath("$[1].etat").value("HORS_SERVICE"));
+                .andExpect(jsonPath("$[1].etat").value(Etat.HORS_SERVICE.name()));
         // verify : le service a été appelé
         verify(service).lister();
     }
@@ -52,14 +53,14 @@ class PosteControllerTest {
     @Test
     void trouver_posteExistant_retourneLePoste() throws Exception {
         // Arrange : préparer le poste retourné
-        given(service.trouver(3L)).willReturn(new Poste(3L, "Poste 3", "HORS_SERVICE", 1L));
+        given(service.trouver(3L)).willReturn(new Poste(3L, "Poste 3", Etat.HORS_SERVICE, 1L));
 
         // Act et Assert : vérifier le statut et le contenu json
         mockMvc.perform(get("/api/postes/3"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(3))
                 .andExpect(jsonPath("$.numero").value("Poste 3"))
-                .andExpect(jsonPath("$.etat").value("HORS_SERVICE"))
+                .andExpect(jsonPath("$.etat").value(Etat.HORS_SERVICE.name()))
                 .andExpect(jsonPath("$.localId").value(1));
         // verify : le bon id a été transmis au service
         verify(service).trouver(3L);

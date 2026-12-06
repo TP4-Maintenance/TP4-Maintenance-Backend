@@ -3,6 +3,7 @@ package ca.cegep.incidents.service;
 import ca.cegep.incidents.exception.RessourceIntrouvableException;
 import ca.cegep.incidents.model.Local;
 import ca.cegep.incidents.model.Poste;
+import ca.cegep.incidents.common.Etat;
 import ca.cegep.incidents.repository.LocalRepository;
 import ca.cegep.incidents.repository.PosteRepository;
 import java.util.List;
@@ -39,7 +40,7 @@ class PosteServiceTest {
         PosteService service = new PosteService(repository, localRepository);
 
         // Act + Assert : un numéro invalide doit lancer une exception
-        assertThrows(IllegalArgumentException.class, () -> service.creer(numero, "FONCTIONNEL", 1L));
+        assertThrows(IllegalArgumentException.class, () -> service.creer(numero, Etat.FONCTIONNEL, 1L));
 
         // Aucun accès aux repositories
         verify(localRepository, never()).findById(any());
@@ -53,7 +54,7 @@ class PosteServiceTest {
         when(localRepository.findById(99L)).thenReturn(Optional.empty());
 
         // Act + Assert
-        assertThrows(RessourceIntrouvableException.class, () -> service.creer("Poste 1", "FONCTIONNEL", 99L));
+        assertThrows(RessourceIntrouvableException.class, () -> service.creer("Poste 1", Etat.FONCTIONNEL, 99L));
         verify(repository, never()).save(any());
     }
 
@@ -65,12 +66,12 @@ class PosteServiceTest {
         when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         // Act
-        Poste poste = service.creer("Poste 4", "FONCTIONNEL", 1L);
+        Poste poste = service.creer("Poste 4", Etat.FONCTIONNEL, 1L);
 
         // Assert
         assertAll(
             () -> assertEquals("Poste 4", poste.getNumero()),
-            () -> assertEquals("FONCTIONNEL", poste.getEtat()),
+            () -> assertEquals(Etat.FONCTIONNEL, poste.getEtat()),
             () -> assertEquals(1L, poste.getLocalId())
         );
         verify(repository).save(any(Poste.class));
@@ -80,15 +81,15 @@ class PosteServiceTest {
     void changerEtat_posteExistant_metAJourEtat() {
         // Arrange
         PosteService service = new PosteService(repository, localRepository);
-        Poste existant = new Poste(1L, "Poste 1", "FONCTIONNEL", 1L);
+        Poste existant = new Poste(1L, "Poste 1", Etat.FONCTIONNEL, 1L);
         when(repository.findById(1L)).thenReturn(Optional.of(existant));
         when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         // Act
-        Poste modifie = service.changerEtat(1L, "HORS_SERVICE");
+        Poste modifie = service.changerEtat(1L, Etat.HORS_SERVICE);
 
         // Assert
-        assertEquals("HORS_SERVICE", modifie.getEtat());
+        assertEquals(Etat.HORS_SERVICE, modifie.getEtat());
         verify(repository).save(existant);
     }
 

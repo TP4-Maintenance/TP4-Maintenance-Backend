@@ -1,30 +1,34 @@
 package ca.cegep.incidents.service;
 
-import java.time.LocalDateTime;
+import ca.cegep.incidents.repository.IncidentRepository;
+import ca.cegep.incidents.repository.PosteRepository;
+import ca.cegep.incidents.model.Incident;
+import ca.cegep.incidents.common.Statut;
+import ca.cegep.incidents.common.PlafondDelai;
+import ca.cegep.incidents.common.Priorite;
+import ca.cegep.incidents.common.request.IncidentRequest;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+import java.util.Optional;
 import java.util.List;
 import java.util.Optional;
+import java.time.LocalDateTime;
 
-import static org.junit.jupiter.api.Assertions.assertAll;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
-import static org.mockito.ArgumentMatchers.any;
-import org.mockito.Mock;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-import org.mockito.junit.jupiter.MockitoExtension;
 
-import ca.cegep.incidents.common.Priorite;
-import ca.cegep.incidents.common.Statut;
-import ca.cegep.incidents.common.request.IncidentRequest;
-import ca.cegep.incidents.model.Incident;
-import ca.cegep.incidents.repository.IncidentRepository;
-import ca.cegep.incidents.repository.PosteRepository;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 /**
  * Squelettes de tests à compléter (voir ENONCE_PROJET.md).
@@ -43,12 +47,32 @@ class IncidentServiceTest {
     @ParameterizedTest
     @ValueSource(ints = {1, 2, 3, 4, 5})
     void calculerDelaiCibleHeures_prioriteHaute_estPlafonneA4Heures(int valeur) {
-        // Arrange : service sans dépendance à mocker pour ce test
-        // Act : appeler calculerDelaiCibleHeures(Priorite.HAUTE, ...) avec une valeur qui dépasse le plafond
-        int delai = serviceMock.calculerDelaiCibleHeures(Priorite.HAUTE, valeur);
-        
-        // Assert : le résultat ne doit jamais dépasser 4
-        assertTrue(delai <= 4);
+        // Arrange : vrai service (le repository n'est pas utilisé par ce calcul)
+        IncidentService service = new IncidentService(repository);
+
+        // Act : appeler calculerDelaiCibleHeures(Priorite.HAUTE, ...)
+        int delai = service.calculerDelaiCibleHeures(Priorite.HAUTE, valeur);
+
+        // Assert : le résultat ne doit jamais dépasser le plafond de 4
+        assertTrue(delai <= PlafondDelai.PLAFONDS_HAUTE);
+        assertEquals(Math.min(valeur * 2, PlafondDelai.PLAFONDS_HAUTE), delai);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "HAUTE, 0", 
+        "MOYENNE, -10", 
+        "BASSE, -500"
+    })
+    void calculerDelaiCibleHeures_peuImporteLaPriorite_est0(String statut, int valeur) {
+        // Arrange : vrai service (le repository n'est pas utilisé par ce calcul)
+        IncidentService service = new IncidentService(repository);
+
+        // Act : appeler calculerDelaiCibleHeures(...)
+        int delai = service.calculerDelaiCibleHeures(Priorite.valueOf(statut), valeur);
+
+        // Assert : le résultat doit toujours etre 0
+        assertEquals(0, delai);
     }
 
     @Test
@@ -110,129 +134,192 @@ class IncidentServiceTest {
         // Assert : vérifier que le commentaire est enregistré
         assertEquals(1, service.listerCommentaires(1L).size());
     }
+
     @Test
-void filtrerIncidents_prioriteHaute_retourneIncidentsHaute() {
+    void assignerTechnicien_incidentOuvert_formateNomEtPasseAAssigne() {
+        // Arrange : incident OUVERT, nom avec espaces et casse mélangée
+        IncidentService serviceInc = new IncidentService(repository);
+        Incident incident = new Incident(1L, "Écran noir", Priorite.HAUTE, Statut.OUVERT, 1L, LocalDateTime.now(), null);
+        when(repository.findById(1L)).thenReturn(Optional.of(incident));
+        when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-    // Arrange : préparer le service
-    IncidentRepository depot = new IncidentRepository();
-    IncidentService service = new IncidentService(depot, new PosteRepository());
+        // Act
+        Incident resultat = serviceInc.assignerTechnicien(1L, "  jEAN  ");
 
-    // Act : filtrer les incidents
-    List<Incident> resultat = service.filtrerIncidents(Priorite.HAUTE);
+        // Assert : nom nettoyé et mis en forme, statut passé à ASSIGNE
+        assertAll(
+            () -> assertEquals("Jean", resultat.getTechnicienAssigne()),
+            () -> assertEquals(Statut.ASSIGNE, resultat.getStatut())
+        );
+        verify(repository).save(incident);
+    }
 
-    // Assert : vérifier le résultat
-    assertEquals(1, resultat.size());
-    assertEquals(Priorite.HAUTE, resultat.get(0).getPriorite());
-}
-@Test
-void filtrerIncidents_statutOuvert_retourneIncidentsOuverts() {
+    @Test
+    void assignerTechnicien_incidentEnCours_resteEnCours() {
+        // Arrange : incident déjà EN_COURS
+        IncidentService serviceInc = new IncidentService(repository);
+        Incident incident = new Incident(1L, "Écran noir", Priorite.HAUTE, Statut.EN_COURS, 1L, LocalDateTime.now(), null);
+        when(repository.findById(1L)).thenReturn(Optional.of(incident));
+        when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-    // Arrange : préparer le service
-    IncidentRepository depot = new IncidentRepository();
-    IncidentService service = new IncidentService(depot, new PosteRepository());
+        // Act
+        Incident resultat = serviceInc.assignerTechnicien(1L, "alice");
 
-    // Act : filtrer les incidents
-    List<Incident> resultat = service.filtrerParStatut(Statut.OUVERT);
+        // Assert : le statut ne change pas
+        assertAll(
+            () -> assertEquals("Alice", resultat.getTechnicienAssigne()),
+            () -> assertEquals(Statut.EN_COURS, resultat.getStatut())
+        );
+        verify(repository).save(incident);
+    }
 
-    // Assert : vérifier le résultat
-    assertEquals(2, resultat.size());
-    assertEquals(Statut.OUVERT, resultat.get(0).getStatut());
-    assertEquals(Statut.OUVERT, resultat.get(1).getStatut());
-}
-@Test
-void filtrerParLocal_local1_retourneSesIncidents() {
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"", "   "})
+    void assignerTechnicien_nomVideOuNull_lanceIllegalArgumentException(String technicien) {
+        // Arrange : l'incident existe (trouver est appelé avant la validation)
+        IncidentService serviceInc = new IncidentService(repository);
+        Incident incident = new Incident(1L, "Écran noir", Priorite.HAUTE, Statut.OUVERT, 1L, LocalDateTime.now(), null);
+        when(repository.findById(1L)).thenReturn(Optional.of(incident));
 
-    // Arrange
-    IncidentRepository depot = new IncidentRepository();
-    IncidentService service = new IncidentService(depot, new PosteRepository());
+        // Act + Assert
+        assertThrows(IllegalArgumentException.class, () -> serviceInc.assignerTechnicien(1L, technicien));
 
-    // Act
-    List<Incident> resultat = service.filtrerParLocal(1L);
+        // Rien n'est sauvegardé
+        verify(repository, never()).save(any());
+    }
+  
+    @Test
+        void filtrerIncidents_prioriteHaute_retourneIncidentsHaute() {
 
-    // Assert
-    assertEquals(2, resultat.size());
+        // Arrange : préparer le service
+        IncidentRepository depot = new IncidentRepository();
+        IncidentService service = new IncidentService(depot, new PosteRepository());
+
+        // Act : filtrer les incidents
+        List<Incident> resultat = service.filtrerIncidents(Priorite.HAUTE);
+
+        // Assert : vérifier le résultat
+        assertEquals(1, resultat.size());
+        assertEquals(Priorite.HAUTE, resultat.get(0).getPriorite());
+    }
+  
+    @Test
+    void filtrerIncidents_statutOuvert_retourneIncidentsOuverts() {
+
+        // Arrange : préparer le service
+        IncidentRepository depot = new IncidentRepository();
+        IncidentService service = new IncidentService(depot, new PosteRepository());
+
+        // Act : filtrer les incidents
+        List<Incident> resultat = service.filtrerParStatut(Statut.OUVERT);
+
+        // Assert : vérifier le résultat
+        assertEquals(2, resultat.size());
+        assertEquals(Statut.OUVERT, resultat.get(0).getStatut());
+        assertEquals(Statut.OUVERT, resultat.get(1).getStatut());
+    }
+  
+    @Test
+    void filtrerParLocal_local1_retourneSesIncidents() {
+
+        // Arrange
+        IncidentRepository depot = new IncidentRepository();
+        IncidentService service = new IncidentService(depot, new PosteRepository());
+
+        // Act
+        List<Incident> resultat = service.filtrerParLocal(1L);
+
+        // Assert
+        assertEquals(2, resultat.size());
 
 
-}
-@Test
-void filtrerParDate_intervalleValide_retourneLesIncidents() {
+    }
+  
+    @Test
+    void filtrerParDate_intervalleValide_retourneLesIncidents() {
 
-    // Arrange
-    IncidentRepository depot = new IncidentRepository();
-    IncidentService service = new IncidentService(depot, new PosteRepository());
+        // Arrange
+        IncidentRepository depot = new IncidentRepository();
+        IncidentService service = new IncidentService(depot, new PosteRepository());
 
-    LocalDateTime debut = LocalDateTime.now().minusDays(3);
-    LocalDateTime fin = LocalDateTime.now();
+        LocalDateTime debut = LocalDateTime.now().minusDays(3);
+        LocalDateTime fin = LocalDateTime.now();
 
-    // Act
-    List<Incident> resultat = service.filtrerParDate(debut, fin);
+        // Act
+        List<Incident> resultat = service.filtrerParDate(debut, fin);
 
-    // Assert
-    assertEquals(2, resultat.size());
-}
-@Test
-void filtrerIncidents_prioriteEtStatut_retourneIncident() {
+        // Assert
+        assertEquals(2, resultat.size());
+    }
+  
+    @Test
+    void filtrerIncidents_prioriteEtStatut_retourneIncident() {
 
-    // Arrange
-    IncidentRepository depot = new IncidentRepository();
-    IncidentService service = new IncidentService(depot, new PosteRepository());
+        // Arrange
+        IncidentRepository depot = new IncidentRepository();
+        IncidentService service = new IncidentService(depot, new PosteRepository());
 
-    // Act
-    List<Incident> resultat = service.filtrerIncidents(
-            Priorite.HAUTE, Statut.OUVERT, null, null, null);
+        // Act
+        List<Incident> resultat = service.filtrerIncidents(
+                Priorite.HAUTE, Statut.OUVERT, null, null, null);
 
-    // Assert
-    assertEquals(1, resultat.size());
-    assertEquals(Priorite.HAUTE, resultat.get(0).getPriorite());
-    assertEquals(Statut.OUVERT, resultat.get(0).getStatut());
-}
-@Test
-void filtrerIncidents_dateDebut_retourneIncidents() {
-    // Arrange
-    IncidentRepository depot = new IncidentRepository();
-    IncidentService service = new IncidentService(depot, new PosteRepository());
-    LocalDateTime debut = LocalDateTime.now().minusDays(1);
+        // Assert
+        assertEquals(1, resultat.size());
+        assertEquals(Priorite.HAUTE, resultat.get(0).getPriorite());
+        assertEquals(Statut.OUVERT, resultat.get(0).getStatut());
+    }
+  
+    @Test
+    void filtrerIncidents_dateDebut_retourneIncidents() {
+        // Arrange
+        IncidentRepository depot = new IncidentRepository();
+        IncidentService service = new IncidentService(depot, new PosteRepository());
+        LocalDateTime debut = LocalDateTime.now().minusDays(1);
 
-    // Act
-    List<Incident> resultat = service.filtrerIncidents(
-            null, null, null, debut, null);
+        // Act
+        List<Incident> resultat = service.filtrerIncidents(
+                null, null, null, debut, null);
 
-    // Assert
-    assertEquals(1, resultat.size());
-}
-@Test
-void changerStatut_incident_estAssigne() {
-    // Arrange
-    IncidentRepository depot = new IncidentRepository();
-    IncidentService service = new IncidentService(depot, new PosteRepository());
+        // Assert
+        assertEquals(1, resultat.size());
+    }
+  
+    @Test
+    void changerStatut_incident_estAssigne() {
+        // Arrange
+        IncidentRepository depot = new IncidentRepository();
+        IncidentService service = new IncidentService(depot, new PosteRepository());
 
-    // Act
-    Incident incident = service.changerStatut(1L, Statut.ASSIGNE);
+        // Act
+        Incident incident = service.changerStatut(1L, Statut.ASSIGNE);
 
-    // Assert
-    assertEquals(Statut.ASSIGNE, incident.getStatut());
-}
-@Test
-void assignerTechnicien_incident_estAssigne() {
-    // Arrange
-    IncidentRepository depot = new IncidentRepository();
-    IncidentService service = new IncidentService(depot, new PosteRepository());
+        // Assert
+        assertEquals(Statut.ASSIGNE, incident.getStatut());
+    }
+  
+    @Test
+    void assignerTechnicien_incident_estAssigne() {
+        // Arrange
+        IncidentRepository depot = new IncidentRepository();
+        IncidentService service = new IncidentService(depot, new PosteRepository());
 
-    // Act
-    Incident incident = service.assignerTechnicien(1L, "alice");
+        // Act
+        Incident incident = service.assignerTechnicien(1L, "alice");
 
-    // Assert
-    assertEquals("Alice", incident.getTechnicienAssigne());
-    assertEquals(Statut.ASSIGNE, incident.getStatut());
-}
-@Test
-void assignerTechnicien_nomVide_lanceException() {
-    // Arrange
-    IncidentRepository depot = new IncidentRepository();
-    IncidentService service = new IncidentService(depot, new PosteRepository());
+        // Assert
+        assertEquals("Alice", incident.getTechnicienAssigne());
+        assertEquals(Statut.ASSIGNE, incident.getStatut());
+    }
+  
+    @Test
+    void assignerTechnicien_nomVide_lanceException() {
+        // Arrange
+        IncidentRepository depot = new IncidentRepository();
+        IncidentService service = new IncidentService(depot, new PosteRepository());
 
-    // Act et Assert
-    assertThrows(IllegalArgumentException.class,
-            () -> service.assignerTechnicien(1L, ""));
-}
+        // Act et Assert
+        assertThrows(IllegalArgumentException.class,
+                () -> service.assignerTechnicien(1L, ""));
+    }
 }
