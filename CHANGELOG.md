@@ -1,4 +1,4 @@
-# Changelog [1.1.1]
+# Changelog [2.0.0]
 
 ### Ajouts
 
