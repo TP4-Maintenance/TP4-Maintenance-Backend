@@ -68,6 +68,8 @@ L'API démarre sur `http://localhost:8080`. La documentation interactive Swagger
 
 Le projet passe de la version `v1.0.0` à `v1.1.0` (MINOR), car de nouvelles fonctionnalités ont été ajoutées sans introduire de changements incompatibles avec l'API existante.
 
+Le projet passe de la version `v1.1.0` à `v2.0.0` (MAJOR), car le nouveau contrat d'API introduit des changements incompatibles avec l'API existante.
+
 ## État du build
 
 <!-- Remplacez OWNER/REPO par l'organisation et le dépôt réels de votre équipe -->
