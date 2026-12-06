@@ -13,6 +13,7 @@
 
 ### Changements
 - Transformation des champs `Etat`, `Priorite` et `Statut` en type enum.
+- Remplacement des longues listes de paramètres par un objet DTO de requête dans les routes `/api/incidents/creer` et `/api/incidents/modifier`.
 - Création des constantes nommées pour les valeurs de `calculerDelaiCibleHeures`.
 - Simplification de `calculerDelaiCibleHeures` et déplacement de la logique vers l'enum `Priorite`.
 - Simplification de la fonction `transitionStatut` et délégation des fonctions dans `assignerTechnicien` aux méthodes dédiées.
