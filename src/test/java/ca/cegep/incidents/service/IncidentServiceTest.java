@@ -2,6 +2,7 @@ package ca.cegep.incidents.service;
 
 import ca.cegep.incidents.repository.IncidentRepository;
 import ca.cegep.incidents.repository.PosteRepository;
+import ca.cegep.incidents.service.IncidentService;
 import ca.cegep.incidents.model.Incident;
 import ca.cegep.incidents.common.Statut;
 import ca.cegep.incidents.common.PlafondDelai;
@@ -42,13 +43,16 @@ class IncidentServiceTest {
     private IncidentRepository repository;
 
     @Mock
+    private PosteRepository posteRepository;
+
+    @Mock
     private IncidentService serviceMock;
 
     @ParameterizedTest
     @ValueSource(ints = {1, 2, 3, 4, 5})
     void calculerDelaiCibleHeures_prioriteHaute_estPlafonneA4Heures(int valeur) {
         // Arrange : vrai service (le repository n'est pas utilisé par ce calcul)
-        IncidentService service = new IncidentService(repository);
+        IncidentService service = new IncidentService(repository, posteRepository);
 
         // Act : appeler calculerDelaiCibleHeures(Priorite.HAUTE, ...)
         int delai = service.calculerDelaiCibleHeures(Priorite.HAUTE, valeur);
@@ -66,7 +70,7 @@ class IncidentServiceTest {
     })
     void calculerDelaiCibleHeures_peuImporteLaPriorite_est0(String statut, int valeur) {
         // Arrange : vrai service (le repository n'est pas utilisé par ce calcul)
-        IncidentService service = new IncidentService(repository);
+        IncidentService service = new IncidentService(repository, posteRepository);
 
         // Act : appeler calculerDelaiCibleHeures(...)
         int delai = service.calculerDelaiCibleHeures(Priorite.valueOf(statut), valeur);
@@ -138,7 +142,7 @@ class IncidentServiceTest {
     @Test
     void assignerTechnicien_incidentOuvert_formateNomEtPasseAAssigne() {
         // Arrange : incident OUVERT, nom avec espaces et casse mélangée
-        IncidentService serviceInc = new IncidentService(repository);
+        IncidentService serviceInc = new IncidentService(repository, posteRepository);
         Incident incident = new Incident(1L, "Écran noir", Priorite.HAUTE, Statut.OUVERT, 1L, LocalDateTime.now(), null);
         when(repository.findById(1L)).thenReturn(Optional.of(incident));
         when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
@@ -157,7 +161,7 @@ class IncidentServiceTest {
     @Test
     void assignerTechnicien_incidentEnCours_resteEnCours() {
         // Arrange : incident déjà EN_COURS
-        IncidentService serviceInc = new IncidentService(repository);
+        IncidentService serviceInc = new IncidentService(repository, posteRepository);
         Incident incident = new Incident(1L, "Écran noir", Priorite.HAUTE, Statut.EN_COURS, 1L, LocalDateTime.now(), null);
         when(repository.findById(1L)).thenReturn(Optional.of(incident));
         when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
@@ -178,7 +182,7 @@ class IncidentServiceTest {
     @ValueSource(strings = {"", "   "})
     void assignerTechnicien_nomVideOuNull_lanceIllegalArgumentException(String technicien) {
         // Arrange : l'incident existe (trouver est appelé avant la validation)
-        IncidentService serviceInc = new IncidentService(repository);
+        IncidentService serviceInc = new IncidentService(repository, posteRepository);
         Incident incident = new Incident(1L, "Écran noir", Priorite.HAUTE, Statut.OUVERT, 1L, LocalDateTime.now(), null);
         when(repository.findById(1L)).thenReturn(Optional.of(incident));
 
