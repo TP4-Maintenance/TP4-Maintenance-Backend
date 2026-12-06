@@ -35,13 +35,18 @@ jobs:
           distribution: 'temurin'
           cache: maven
 
-      - name: Build, tests, JaCoCo et SonarCloud
+      - name: Build, tests et JaCoCo
+        run: |
+          chmod +x ./mvnw
+          ./mvnw -B clean verify
+
+      - name: Analyse SonarCloud sur main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: |
-          chmod +x ./mvnw
-          ./mvnw -B clean verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
+          ./mvnw -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
             -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }} \
             -Dsonar.qualitygate.wait=true
 
