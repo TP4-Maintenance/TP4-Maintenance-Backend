@@ -50,6 +50,23 @@ L'API démarre sur `http://localhost:8080`. La documentation interactive Swagger
 | PATCH | `/api/incidents/{id}/statut` | Changer le statut d'un incident |
 | PATCH | `/api/incidents/{id}/assigner` | Assigner un technicien |
 | DELETE | `/api/incidents/{id}` | Supprimer un incident |
+| GET | `/api/incidents/export` | Télécharger les incidents en CSV |
+| GET | `/api/incidents/{id}/historique` | Consulter l'historique des statuts |
+| GET | `/api/incidents/{id}/commentaires` | Consulter les commentaires |
+| POST | `/api/incidents/{id}/commentaires` | Ajouter un commentaire |
+| GET | `/api/incidents?priorite=&statut=&localId=&dateDebut=&dateFin=` | Filtrer les incidents |
+
+
+## Fonctionnalités ajoutées
+
+- Historique : conservation des changements de statut avec horodatage.
+- Filtres : recherche des incidents par priorité, statut, local et dates.
+- Export CSV : téléchargement de la liste des incidents.
+- Commentaires : ajout et consultation des commentaires de suivi.
+
+## Justification SemVer
+
+Le projet passe de la version `v1.0.0` à `v1.1.0` (MINOR), car de nouvelles fonctionnalités ont été ajoutées sans introduire de changements incompatibles avec l'API existante.
 
 ## État du build
 
