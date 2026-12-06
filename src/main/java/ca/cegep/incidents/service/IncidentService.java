@@ -1,26 +1,32 @@
 package ca.cegep.incidents.service;
 
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.springframework.stereotype.Service;
+
+import ca.cegep.incidents.common.Priorite;
+import ca.cegep.incidents.common.Statut;
 import ca.cegep.incidents.common.request.IncidentRequest;
 import ca.cegep.incidents.exception.RessourceIntrouvableException;
 import ca.cegep.incidents.model.Commentaire;
 import ca.cegep.incidents.model.Incident;
+import ca.cegep.incidents.model.Poste;
 import ca.cegep.incidents.repository.IncidentRepository;
-import ca.cegep.incidents.common.Statut;
-import ca.cegep.incidents.common.Priorite;
-import org.springframework.stereotype.Service;
-
-import java.time.Instant;
-import java.time.LocalDateTime;
-import java.util.List;
-
+import ca.cegep.incidents.repository.PosteRepository;
 /** Logique métier des incidents. */
 @Service
 public class IncidentService {
 
     private final IncidentRepository repository;
+    private final PosteRepository posteRepository;
 
-    public IncidentService(IncidentRepository repository) {
+    public IncidentService(IncidentRepository repository,
+                           PosteRepository posteRepository) {
         this.repository = repository;
+        this.posteRepository = posteRepository;
     }
 
     public List<Incident> lister() {
@@ -174,5 +180,107 @@ public class IncidentService {
         }
         // Retourner le contenu du CSV
         return csv.toString();
+        }
+    // Filtrer les incidents par priorité
+    public List<Incident> filtrerIncidents(Priorite priorite) {
+
+        List<Incident> resultat = new ArrayList<>();
+
+        // Parcourir tous les incidents
+        for (Incident incident : repository.findAll()) {
+
+            // Vérifier la priorité
+            if (incident.getPriorite() == priorite) {
+                resultat.add(incident);
+            }
+        }
+
+        return resultat;
     }
+    // Filtrer les incidents par statut
+public List<Incident> filtrerParStatut(Statut statut) {
+
+    List<Incident> resultat = new ArrayList<>();
+
+    // Parcourir les incidents
+    for (Incident incident : repository.findAll()) {
+
+        // Vérifier le statut
+        if (incident.getStatut() == statut) {
+            resultat.add(incident);
+        }
+    }
+
+    return resultat;
+}
+// Filtrer les incidents par local
+public List<Incident> filtrerParLocal(Long localId) {
+
+    List<Incident> resultat = new ArrayList<>();
+
+    // Parcourir les postes du local
+    for (Poste poste : posteRepository.findByLocalId(localId)) {
+
+        // Parcourir les incidents
+        for (Incident incident : repository.findAll()) {
+
+            if (poste.getId().equals(incident.getPosteId())) {
+                resultat.add(incident);
+            }
+        }
+    }
+
+    return resultat;
+}
+// Filtrer les incidents entre deux dates
+public List<Incident> filtrerParDate(LocalDateTime debut,
+                                   LocalDateTime fin) {
+
+    List<Incident> resultat = new ArrayList<>();
+
+    // Parcourir les incidents
+    for (Incident incident : repository.findAll()) {
+
+        LocalDateTime date = incident.getDateSignalement();
+
+        // Vérifier si la date est dans l'intervalle
+        if (!date.isBefore(debut) && !date.isAfter(fin)) {
+            resultat.add(incident);
+        }
+    }
+
+    return resultat;
+}
+// Combiner les filtres sélectionnés
+public List<Incident> filtrerIncidents(Priorite priorite,
+        Statut statut, Long localId,
+        LocalDateTime debut, LocalDateTime fin) {
+
+    List<Incident> resultat = repository.findAll();
+
+    if (priorite != null) {
+        resultat.retainAll(filtrerIncidents(priorite));
+    }
+
+    if (statut != null) {
+        resultat.retainAll(filtrerParStatut(statut));
+    }
+
+    if (localId != null) {
+        resultat.retainAll(filtrerParLocal(localId));
+    }
+
+    if (debut != null || fin != null) {
+        if (debut == null) {
+            debut = LocalDateTime.MIN;
+        }
+        if (fin == null) {
+            fin = LocalDateTime.MAX;
+        }
+        resultat.retainAll(filtrerParDate(debut, fin));
+    }
+
+    return resultat;
+}
+
 }
