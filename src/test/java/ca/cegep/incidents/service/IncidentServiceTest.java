@@ -186,4 +186,53 @@ void filtrerIncidents_prioriteEtStatut_retourneIncident() {
     assertEquals(Priorite.HAUTE, resultat.get(0).getPriorite());
     assertEquals(Statut.OUVERT, resultat.get(0).getStatut());
 }
+@Test
+void filtrerIncidents_dateDebut_retourneIncidents() {
+    // Arrange
+    IncidentRepository depot = new IncidentRepository();
+    IncidentService service = new IncidentService(depot, new PosteRepository());
+    LocalDateTime debut = LocalDateTime.now().minusDays(1);
+
+    // Act
+    List<Incident> resultat = service.filtrerIncidents(
+            null, null, null, debut, null);
+
+    // Assert
+    assertEquals(1, resultat.size());
+}
+@Test
+void changerStatut_incident_estAssigne() {
+    // Arrange
+    IncidentRepository depot = new IncidentRepository();
+    IncidentService service = new IncidentService(depot, new PosteRepository());
+
+    // Act
+    Incident incident = service.changerStatut(1L, Statut.ASSIGNE);
+
+    // Assert
+    assertEquals(Statut.ASSIGNE, incident.getStatut());
+}
+@Test
+void assignerTechnicien_incident_estAssigne() {
+    // Arrange
+    IncidentRepository depot = new IncidentRepository();
+    IncidentService service = new IncidentService(depot, new PosteRepository());
+
+    // Act
+    Incident incident = service.assignerTechnicien(1L, "alice");
+
+    // Assert
+    assertEquals("Alice", incident.getTechnicienAssigne());
+    assertEquals(Statut.ASSIGNE, incident.getStatut());
+}
+@Test
+void assignerTechnicien_nomVide_lanceException() {
+    // Arrange
+    IncidentRepository depot = new IncidentRepository();
+    IncidentService service = new IncidentService(depot, new PosteRepository());
+
+    // Act et Assert
+    assertThrows(IllegalArgumentException.class,
+            () -> service.assignerTechnicien(1L, ""));
+}
 }
