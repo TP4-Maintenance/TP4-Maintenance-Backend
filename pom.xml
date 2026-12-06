@@ -51,8 +51,8 @@
                 <configuration>
                     <excludes>
                         <!-- Generated code -->
-                        <exclude>**/org/springframework/samples/petclinic/rest/dto/**</exclude>
-                        <exclude>**/org/springframework/samples/petclinic/rest/api/**</exclude>
+                        <exclude>**/org/springframework/samples/incidents-labo-api/rest/dto/**</exclude>
+                        <exclude>**/org/springframework/samples/incidents-labo-api/rest/api/**</exclude>
                     </excludes>
                 </configuration>
                 <executions>
