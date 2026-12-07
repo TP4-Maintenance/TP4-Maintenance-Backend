@@ -1,21 +1,32 @@
 package ca.cegep.incidents.service;
 
-import ca.cegep.incidents.exception.RessourceIntrouvableException;
-import ca.cegep.incidents.model.Incident;
-import ca.cegep.incidents.repository.IncidentRepository;
-import org.springframework.stereotype.Service;
-
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.stereotype.Service;
+
+import ca.cegep.incidents.common.Priorite;
+import ca.cegep.incidents.common.Statut;
+import ca.cegep.incidents.common.request.IncidentRequest;
+import ca.cegep.incidents.exception.RessourceIntrouvableException;
+import ca.cegep.incidents.model.Commentaire;
+import ca.cegep.incidents.model.Incident;
+import ca.cegep.incidents.model.Poste;
+import ca.cegep.incidents.repository.IncidentRepository;
+import ca.cegep.incidents.repository.PosteRepository;
 /** Logique métier des incidents. */
 @Service
 public class IncidentService {
 
     private final IncidentRepository repository;
+    private final PosteRepository posteRepository;
 
-    public IncidentService(IncidentRepository repository) {
+    public IncidentService(IncidentRepository repository,
+                           PosteRepository posteRepository) {
         this.repository = repository;
+        this.posteRepository = posteRepository;
     }
 
     public List<Incident> lister() {
@@ -28,37 +39,37 @@ public class IncidentService {
 
     // NOTE (bogue connu, à corriger) : posteId n'est jamais validé ici contre PosteRepository.
     // Un incident peut donc être créé avec un posteId qui ne correspond à aucun poste existant.
-    public Incident creer(String description, String priorite, Long posteId, String technicienAssigne) {
-        if (description == null || description.isBlank()) {
-            throw new IllegalArgumentException("La description est obligatoire");
-        }
-        if (priorite == null || priorite.isBlank()) {
-            throw new IllegalArgumentException("La priorité est obligatoire");
-        }
-        if (posteId == null) {
-            throw new IllegalArgumentException("Le posteId est obligatoire");
-        }
-        Incident incident = new Incident(null, description, priorite, "OUVERT", posteId,
-                LocalDateTime.now(), technicienAssigne);
+    public Incident creer(IncidentRequest requete) {
+        valider(requete);
+        Incident incident = new Incident(null, requete.description(), requete.priorite(), Statut.OUVERT,
+                requete.posteId(), LocalDateTime.now(), requete.technicienAssigne());
         return repository.save(incident);
     }
 
-    public Incident modifier(Long id, String description, String priorite, Long posteId, String technicienAssigne) {
+    public Incident modifier(Long id, IncidentRequest requete) {
         Incident incident = trouver(id);
-        if (description == null || description.isBlank()) {
+        valider(requete);
+        incident.setDescription(requete.description());
+        incident.setPriorite(requete.priorite());
+        incident.setPosteId(requete.posteId());
+        incident.setTechnicienAssigne(requete.technicienAssigne());
+        return repository.save(incident);
+    }
+
+    /** Validation commune à creer et modifier. */
+    private void valider(IncidentRequest requete) {
+        if (requete == null) {
+            throw new IllegalArgumentException("Les données de l'incident sont obligatoires");
+        }
+        if (requete.description() == null || requete.description().isBlank()) {
             throw new IllegalArgumentException("La description est obligatoire");
         }
-        if (priorite == null || priorite.isBlank()) {
+        if (requete.priorite() == null) {
             throw new IllegalArgumentException("La priorité est obligatoire");
         }
-        if (posteId == null) {
+        if (requete.posteId() == null) {
             throw new IllegalArgumentException("Le posteId est obligatoire");
         }
-        incident.setDescription(description);
-        incident.setPriorite(priorite);
-        incident.setPosteId(posteId);
-        incident.setTechnicienAssigne(technicienAssigne);
-        return repository.save(incident);
     }
 
     public void supprimer(Long id) {
@@ -68,7 +79,7 @@ public class IncidentService {
 
     // NOTE (bogue connu, à corriger) : aucune vérification n'empêche de changer le statut d'un
     // incident déjà FERME. Un incident fermé devrait rester immuable.
-    public Incident changerStatut(Long id, String nouveauStatut) {
+    public Incident changerStatut(Long id, Statut nouveauStatut) {
         Incident incident = trouver(id);
         incident.setStatut(nouveauStatut);
         return repository.save(incident);
@@ -100,14 +111,14 @@ public class IncidentService {
 
         incident.setTechnicienAssigne(nomMisEnForme.toString());
 
-        if (incident.getStatut().equals("OUVERT")) {
-            incident.setStatut("ASSIGNE");
-        } else if (incident.getStatut().equals("ASSIGNE")) {
-            incident.setStatut("ASSIGNE");
-        } else if (incident.getStatut().equals("EN_COURS")) {
-            incident.setStatut("EN_COURS");
+        if (incident.getStatut().equals(Statut.OUVERT)) {
+            incident.setStatut(Statut.ASSIGNE);
+        } else if (incident.getStatut().equals(Statut.ASSIGNE)) {
+            incident.setStatut(Statut.ASSIGNE);
+        } else if (incident.getStatut().equals(Statut.EN_COURS)) {
+            incident.setStatut(Statut.EN_COURS);
         } else {
-            incident.setStatut("ASSIGNE");
+            incident.setStatut(Statut.ASSIGNE);
         }
 
         System.out.println("Technicien " + incident.getTechnicienAssigne()
@@ -123,15 +134,15 @@ public class IncidentService {
      * plafonné » est répétée 3 fois). À réusiner avec des constantes nommées et un enum Priorite
      * (voir aussi le smell Primitive Obsession documenté sur {@link ca.cegep.incidents.model.Incident}).
      */
-    public int calculerDelaiCibleHeures(String priorite, int heuresEcoulees) {
+    public int calculerDelaiCibleHeures(Priorite priorite, int heuresEcoulees) {
         int delai = 0;
         if (heuresEcoulees > 0) {
-            if (priorite.equals("HAUTE")) {
+            if (priorite.equals(Priorite.HAUTE)) {
                 delai = heuresEcoulees * 2;
                 if (delai > 4) {
                     delai = 4;
                 }
-            } else if (priorite.equals("MOYENNE")) {
+            } else if (priorite.equals(Priorite.MOYENNE)) {
                 delai = heuresEcoulees * 1;
                 if (delai > 24) {
                     delai = 24;
@@ -145,4 +156,135 @@ public class IncidentService {
         }
         return delai;
     }
+
+    // Ajouter un commentaire
+    public void ajouterCommentaire(Long id, String texte, String auteur) {
+        Incident incident = trouver(id);
+        Commentaire commentaire = new Commentaire(texte, Instant.now(), auteur);
+        incident.ajouterCommentaire(commentaire);
+        repository.save(incident);
+    }
+  
+    // Récupérer les commentaires
+    public List<Commentaire> listerCommentaires(Long id) {
+        return trouver(id).getCommentaires();
+    }
+  
+    public String exporterCsv() {
+        // Entête du fichier CSV
+        // Format compatible avec Excel ;
+        StringBuilder csv = new StringBuilder(
+                "\uFEFFid;description;priorite;statut\n");
+        // Parcourir les incidents
+        for (Incident incident : repository.findAll()) {
+            csv.append(incident.getId() + ";");
+            csv.append("\"" + incident.getDescription().replace("\"", "\"\"") + "\";");
+            csv.append(incident.getPriorite() + ";");
+            csv.append(incident.getStatut() + "\n");
+        }
+        // Retourner le contenu du CSV
+        return csv.toString();
+        }
+    // Filtrer les incidents par priorité
+    public List<Incident> filtrerIncidents(Priorite priorite) {
+
+        List<Incident> resultat = new ArrayList<>();
+
+        // Parcourir tous les incidents
+        for (Incident incident : repository.findAll()) {
+
+            // Vérifier la priorité
+            if (incident.getPriorite() == priorite) {
+                resultat.add(incident);
+            }
+        }
+
+        return resultat;
+    }
+    // Filtrer les incidents par statut
+public List<Incident> filtrerParStatut(Statut statut) {
+
+    List<Incident> resultat = new ArrayList<>();
+
+    // Parcourir les incidents
+    for (Incident incident : repository.findAll()) {
+
+        // Vérifier le statut
+        if (incident.getStatut() == statut) {
+            resultat.add(incident);
+        }
+    }
+
+    return resultat;
+}
+// Filtrer les incidents par local
+public List<Incident> filtrerParLocal(Long localId) {
+
+    List<Incident> resultat = new ArrayList<>();
+
+    // Parcourir les postes du local
+    for (Poste poste : posteRepository.findByLocalId(localId)) {
+
+        // Parcourir les incidents
+        for (Incident incident : repository.findAll()) {
+
+            if (poste.getId().equals(incident.getPosteId())) {
+                resultat.add(incident);
+            }
+        }
+    }
+
+    return resultat;
+}
+// Filtrer les incidents entre deux dates
+public List<Incident> filtrerParDate(LocalDateTime debut,
+                                   LocalDateTime fin) {
+
+    List<Incident> resultat = new ArrayList<>();
+
+    // Parcourir les incidents
+    for (Incident incident : repository.findAll()) {
+
+        LocalDateTime date = incident.getDateSignalement();
+
+        // Vérifier si la date est dans l'intervalle
+        if (!date.isBefore(debut) && !date.isAfter(fin)) {
+            resultat.add(incident);
+        }
+    }
+
+    return resultat;
+}
+// Combiner les filtres sélectionnés
+public List<Incident> filtrerIncidents(Priorite priorite,
+        Statut statut, Long localId,
+        LocalDateTime debut, LocalDateTime fin) {
+
+    List<Incident> resultat = repository.findAll();
+
+    if (priorite != null) {
+        resultat.retainAll(filtrerIncidents(priorite));
+    }
+
+    if (statut != null) {
+        resultat.retainAll(filtrerParStatut(statut));
+    }
+
+    if (localId != null) {
+        resultat.retainAll(filtrerParLocal(localId));
+    }
+
+    if (debut != null || fin != null) {
+        if (debut == null) {
+            debut = LocalDateTime.MIN;
+        }
+        if (fin == null) {
+            fin = LocalDateTime.MAX;
+        }
+        resultat.retainAll(filtrerParDate(debut, fin));
+    }
+
+    return resultat;
+}
+
 }

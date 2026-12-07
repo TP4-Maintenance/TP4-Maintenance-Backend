@@ -1,5 +1,7 @@
 package ca.cegep.incidents.model;
 
+import ca.cegep.incidents.common.Statut;
+import ca.cegep.incidents.common.Priorite;
 import java.time.LocalDateTime;
 
 /**
@@ -13,8 +15,10 @@ public class Incident {
 
     private Long id;
     private String description;
-    private String priorite; // BASSE, MOYENNE ou HAUTE
-    private String statut; // OUVERT, ASSIGNE, EN_COURS, RESOLU ou FERME
+    private Priorite priorite; // BASSE, MOYENNE ou HAUTE
+    private Statut statut; // OUVERT, ASSIGNE, EN_COURS, RESOLU ou FERME
+    private final List<ChangementStatut> historique = new ArrayList<>();
+    private final List<Commentaire> commentaires = new ArrayList<>();
     private Long posteId;
     private LocalDateTime dateSignalement;
     private String technicienAssigne;
@@ -22,7 +26,7 @@ public class Incident {
     public Incident() {
     }
 
-    public Incident(Long id, String description, String priorite, String statut, Long posteId,
+    public Incident(Long id, String description, Priorite priorite, Statut statut, Long posteId,
             LocalDateTime dateSignalement, String technicienAssigne) {
         this.id = id;
         this.description = description;
@@ -49,21 +53,32 @@ public class Incident {
         this.description = description;
     }
 
-    public String getPriorite() {
+    public Priorite getPriorite() {
         return priorite;
     }
 
-    public void setPriorite(String priorite) {
+    public void setPriorite(Priorite priorite) {
         this.priorite = priorite;
     }
 
-    public String getStatut() {
+      public Statut getStatut() {
         return statut;
     }
 
-    public void setStatut(String statut) {
+    public void setStatut(Statut statut) {
+        if (!Objects.equals(this.statut, statut)) {
+            historique.add(new ChangementStatut(
+                    this.statut == null ? null : this.statut.name(),
+                    statut == null ? null : statut.name(),
+                    Instant.now()));
+        }
         this.statut = statut;
     }
+
+    public List<ChangementStatut> historique() {
+        return List.copyOf(historique);
+    }
+    
 
     public Long getPosteId() {
         return posteId;
@@ -88,4 +103,11 @@ public class Incident {
     public void setTechnicienAssigne(String technicienAssigne) {
         this.technicienAssigne = technicienAssigne;
     }
+    // Ajouter un commentaire à l'incident
+    public void ajouterCommentaire(Commentaire commentaire) {
+        commentaires.add(commentaire);}
+    // Récupérer les commentaires de l'incident
+    public List<Commentaire> getCommentaires() {
+        return commentaires;
+}
 }
