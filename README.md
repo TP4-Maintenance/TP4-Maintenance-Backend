@@ -25,8 +25,8 @@ L'API démarre sur `http://localhost:8080`. La documentation interactive Swagger
 | `repository` | Accès aux données, en mémoire (`Map`), avec données d'exemple préchargées |
 | `service` | Logique métier et règles de validation |
 | `controller` | Points d'entrée REST (`@RestController`) |
-| `common` | Classes utilisée par d'autre fichier (`Etat`, `Priorite`, `Statut`) |
-| `common/request` | Validations du format des requetes HTTP (`IncidentRequest`) |
+| `common` | Classes utilisées par d'autres fichiers (Etat, Priorite, Statut) |
+| `common/request` | Validation du format des requêtes HTTP (IncidentRequest) |
 | `exception` | Exceptions métier et gestion centralisée des erreurs (`@RestControllerAdvice`) |
 
 ## Points d'entrée (endpoints) principaux
