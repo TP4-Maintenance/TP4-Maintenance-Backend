@@ -1,0 +1,21 @@
+apiVersion: apps/v2
+kind: Deployment
+metadata:
+  name: itlab
+  labels:
+    app: itlab
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: itlab
+  template:
+    metadata:
+      labels:
+        app: itlab
+    spec:
+      containers:
+        - name: itlab
+          image: ghcr.io/tp4-maintenance/tp4_main_backend:latest
+          ports:
+            - containerPort: 8080
