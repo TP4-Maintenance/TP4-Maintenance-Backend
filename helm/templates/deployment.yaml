@@ -1,11 +1,9 @@
-apiVersion: apps/v2
+apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: itlab
-  labels:
-    app: itlab
 spec:
-  replicas: 2
+  replicas: {{ .Values.replicaCount }}
   selector:
     matchLabels:
       app: itlab
@@ -16,6 +14,6 @@ spec:
     spec:
       containers:
         - name: itlab
-          image: ghcr.io/tp4-maintenance/tp4_main_backend:latest
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
           ports:
             - containerPort: 8080
