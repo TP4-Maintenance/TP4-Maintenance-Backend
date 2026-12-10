@@ -1,19 +1,8 @@
-apiVersion: apps/v1
-kind: Deployment
+# templates/configmap.yaml
+apiVersion: v1
+kind: ConfigMap
 metadata:
-  name: itlab
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: itlab
-  template:
-    metadata:
-      labels:
-        app: itlab
-    spec:
-      containers:
-        - name: itlab
-          image: ghcr.io/tp4-maintenance/tp4-maintenance-backend:latest
-          ports:
-            - containerPort: 8080
+  name: itlab-config
+data:
+  SERVER_PORT: "8080"
+  JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75"

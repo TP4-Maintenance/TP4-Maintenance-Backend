@@ -7,4 +7,4 @@ service:
   port: 8080
 ingress:
   className: nginx
-  host: itlab.northcentralus.cloudapp.azure.com
+  host: <EXTERNAL-IP>.nip.io
