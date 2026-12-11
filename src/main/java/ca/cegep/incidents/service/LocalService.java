@@ -3,6 +3,8 @@ package ca.cegep.incidents.service;
 import ca.cegep.incidents.exception.RessourceIntrouvableException;
 import ca.cegep.incidents.model.Local;
 import ca.cegep.incidents.repository.LocalRepository;
+import ca.cegep.incidents.repository.PosteRepository;
+
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -12,9 +14,11 @@ import java.util.List;
 public class LocalService {
 
     private final LocalRepository repository;
+    private final PosteRepository posteRepository;
 
-    public LocalService(LocalRepository repository) {
+    public LocalService(LocalRepository repository, PosteRepository posteRepository) {
         this.repository = repository;
+        this.posteRepository = posteRepository;
     }
 
     public List<Local> lister() {
@@ -45,6 +49,9 @@ public class LocalService {
 
     public void supprimer(Long id) {
         trouver(id);
+        if (!posteRepository.findByLocalId(id).isEmpty()) {
+            throw new IllegalStateException("Impossible de supprimer un local qui contient des postes");
+        }
         repository.deleteById(id);
     }
 }
