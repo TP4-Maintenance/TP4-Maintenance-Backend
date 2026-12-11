@@ -94,23 +94,25 @@ class IncidentServiceTest {
         assertEquals(0, delai);
     }
 
-    // @Test
-    // void changerStatut_incidentDejaFerme_lanceIllegalStateException() {
-    //     // Arrange : mock repository.findById(...) retournant un incident avec statut FERME
-    //     IncidentService serviceInc = new IncidentService(repository, new PosteRepository());
-    //     Incident incidentFerme = new Incident(1L, "Panne réseau", Priorite.HAUTE, Statut.FERME, 10L, LocalDateTime.now(), "Alice");
-    //     IncidentRequest requete = new IncidentRequest(null, null, null, null);
-    //     when(repository.findById(1L)).thenReturn(Optional.of(incidentFerme));
-
-    //     // Act + Assert : assertThrows(IllegalStateException.class, () -> ...)
-    //     assertThrows(IllegalArgumentException.class, () -> serviceInc.modifier(1L, requete));
-
-    //     // Vérifiez aussi que repository.save(...) n'est jamais appelé (verify(repository, never())...)
-    //     verify(repository, times(0)).save(any());
-    // }
-
     @Test
     void changerStatut_incidentDejaFerme_lanceIllegalStateException() {
+        // Arrange : mock repository.findById(...) retournant un incident avec statut FERME
+        IncidentService serviceInc = new IncidentService(repository, new PosteRepository());
+        Incident incidentFerme = new Incident(1L, "Panne réseau", Priorite.HAUTE, Statut.FERME, 10L, LocalDateTime.now(), "Alice");
+        IncidentRequest requete = new IncidentRequest(null, null, null, null);
+        when(repository.findById(1L)).thenReturn(Optional.of(incidentFerme));
+
+        // Act + Assert : assertThrows(IllegalStateException.class, () -> ...)
+        assertThrows(IllegalArgumentException.class, () -> serviceInc.modifier(1L, requete));
+
+        // Vérifiez aussi que repository.save(...) n'est jamais appelé (verify(repository, never())...)
+        verify(repository, times(0)).save(any());
+    }
+
+    // Bogue 1 - incident ferme ne doit pas poucoir changer de statut
+
+    @Test
+    void changerStatutEtAssigner_incidentFerme_lanceIllegalStateException() {
         IncidentService service = new IncidentService(repository, posteRepository);
         Incident ferme = new Incident(1L, "Panne réseau", Priorite.HAUTE, Statut.FERME, 10L, LocalDateTime.now(), "Alice");
         when(repository.findById(1L)).thenReturn(Optional.of(ferme));
