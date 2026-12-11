@@ -56,7 +56,6 @@ public class IncidentService {
         return repository.save(incident);
     }
 
-    /** Validation commune à creer et modifier. */
     private void valider(IncidentRequest requete) {
         if (requete == null) {
             throw new IllegalArgumentException("Les données de l'incident sont obligatoires");
@@ -70,6 +69,8 @@ public class IncidentService {
         if (requete.posteId() == null) {
             throw new IllegalArgumentException("Le posteId est obligatoire");
         }
+        posteRepository.findById(requete.posteId())
+            .orElseThrow(() -> new RessourceIntrouvableException("Poste", requete.posteId()));
     }
 
     public void supprimer(Long id) {
@@ -77,10 +78,15 @@ public class IncidentService {
         repository.deleteById(id);
     }
 
-    // NOTE (bogue connu, à corriger) : aucune vérification n'empêche de changer le statut d'un
-    // incident déjà FERME. Un incident fermé devrait rester immuable.
+    private void verifierNonFerme(Incident incident) {
+        if (incident.getStatut() == Statut.FERME) {
+            throw new IllegalStateException("Un incident fermé ne peut plus être modifié");
+        }
+    }
+
     public Incident changerStatut(Long id, Statut nouveauStatut) {
         Incident incident = trouver(id);
+        verifierNonFerme(incident);
         incident.setStatut(nouveauStatut);
         return repository.save(incident);
     }
@@ -93,6 +99,7 @@ public class IncidentService {
      */
     public Incident assignerTechnicien(Long id, String technicien) {
         Incident incident = trouver(id);
+        verifierNonFerme(incident);
 
         // validation
         validerTechnicien(technicien);
@@ -156,6 +163,14 @@ public class IncidentService {
     // Ajouter un commentaire
     public void ajouterCommentaire(Long id, String texte, String auteur) {
         Incident incident = trouver(id);
+        if (texte == null || texte.isBlank()) {
+            throw new IllegalArgumentException("Le texte du commentaire est obligatoire");
+        }
+
+        if (auteur == null || auteur.isBlank()) {
+            throw new IllegalArgumentException("L'auteur du commentaire est obligatoire");
+        }
+        
         Commentaire commentaire = new Commentaire(texte, Instant.now(), auteur);
         incident.ajouterCommentaire(commentaire);
         repository.save(incident);

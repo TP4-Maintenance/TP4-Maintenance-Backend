@@ -4,11 +4,15 @@ import ca.cegep.incidents.repository.IncidentRepository;
 import ca.cegep.incidents.repository.PosteRepository;
 import ca.cegep.incidents.service.IncidentService;
 import ca.cegep.incidents.model.Incident;
+import ca.cegep.incidents.model.Poste;
 import ca.cegep.incidents.common.Statut;
+import ca.cegep.incidents.common.Etat;
 import ca.cegep.incidents.common.PlafondDelai;
 import ca.cegep.incidents.common.Priorite;
 import ca.cegep.incidents.common.request.IncidentRequest;
+import ca.cegep.incidents.exception.RessourceIntrouvableException;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
@@ -25,6 +29,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -48,6 +53,16 @@ class IncidentServiceTest {
     @Mock
     private IncidentService serviceMock;
 
+    @BeforeEach()
+    void prepare() {
+        serviceMock = new IncidentService(repository, posteRepository);
+    }
+
+    private Incident incident(Statut statut) {
+        return new Incident(1L, "Panne réseau", Priorite.HAUTE, statut, 10L,
+                LocalDateTime.now(), "Alice");
+    }
+    
     @ParameterizedTest
     @ValueSource(ints = {1, 2, 3, 4, 5})
     void calculerDelaiCibleHeures_prioriteHaute_estPlafonneA4Heures(int valeur) {
@@ -79,19 +94,31 @@ class IncidentServiceTest {
         assertEquals(0, delai);
     }
 
+    // @Test
+    // void changerStatut_incidentDejaFerme_lanceIllegalStateException() {
+    //     // Arrange : mock repository.findById(...) retournant un incident avec statut FERME
+    //     IncidentService serviceInc = new IncidentService(repository, new PosteRepository());
+    //     Incident incidentFerme = new Incident(1L, "Panne réseau", Priorite.HAUTE, Statut.FERME, 10L, LocalDateTime.now(), "Alice");
+    //     IncidentRequest requete = new IncidentRequest(null, null, null, null);
+    //     when(repository.findById(1L)).thenReturn(Optional.of(incidentFerme));
+
+    //     // Act + Assert : assertThrows(IllegalStateException.class, () -> ...)
+    //     assertThrows(IllegalArgumentException.class, () -> serviceInc.modifier(1L, requete));
+
+    //     // Vérifiez aussi que repository.save(...) n'est jamais appelé (verify(repository, never())...)
+    //     verify(repository, times(0)).save(any());
+    // }
+
     @Test
     void changerStatut_incidentDejaFerme_lanceIllegalStateException() {
-        // Arrange : mock repository.findById(...) retournant un incident avec statut FERME
-        IncidentService serviceInc = new IncidentService(repository, new PosteRepository());
-        Incident incidentFerme = new Incident(1L, "Panne réseau", Priorite.HAUTE, Statut.FERME, 10L, LocalDateTime.now(), "Alice");
-        IncidentRequest requete = new IncidentRequest(null, null, null, null);
-        when(repository.findById(1L)).thenReturn(Optional.of(incidentFerme));
+        IncidentService service = new IncidentService(repository, posteRepository);
+        Incident ferme = new Incident(1L, "Panne réseau", Priorite.HAUTE, Statut.FERME, 10L, LocalDateTime.now(), "Alice");
+        when(repository.findById(1L)).thenReturn(Optional.of(ferme));
 
-        // Act + Assert : assertThrows(IllegalStateException.class, () -> ...)
-        assertThrows(IllegalArgumentException.class, () -> serviceInc.modifier(1L, requete));
+        assertThrows(IllegalStateException.class, () -> service.changerStatut(1L, Statut.OUVERT));
+        assertThrows(IllegalStateException.class, () -> service.assignerTechnicien(1L, "bob"));
 
-        // Vérifiez aussi que repository.save(...) n'est jamais appelé (verify(repository, never())...)
-        verify(repository, times(0)).save(any());
+        verify(repository, never()).save(any());
     }
 
     @Test
@@ -325,5 +352,113 @@ class IncidentServiceTest {
         // Act et Assert
         assertThrows(IllegalArgumentException.class,
                 () -> service.assignerTechnicien(1L, ""));
+    }
+
+    // Bogue 1 - un incident FERME
+    @ParameterizedTest
+    @EnumSource(Statut.class)
+    void changerStatut_incidentFerme_lanceIllegalStateException(Statut nouveauStatut) {
+        lenient().when(repository.findById(1L)).thenReturn(Optional.of(incident(Statut.FERME)));
+
+        assertThrows(IllegalStateException.class, () -> serviceMock.changerStatut(1L, nouveauStatut));
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void assignerTechnicien_incidentFerme_lanceIllegalStateException() {
+        Incident ferme = incident(Statut.FERME);
+        lenient().when(repository.findById(1L)).thenReturn(Optional.of(ferme));
+
+        assertThrows(IllegalStateException.class, () -> serviceMock.assignerTechnicien(1L, "bob"));
+
+        assertEquals(Statut.FERME, ferme.getStatut());
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void changerStatut_incidentNonFerme_resteAutorise() {
+        Incident ouvert = incident(Statut.OUVERT);
+        lenient().when(repository.findById(1L)).thenReturn(Optional.of(ouvert));
+        lenient().when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        Incident resultat = serviceMock.changerStatut(1L, Statut.EN_COURS);
+
+        assertEquals(Statut.EN_COURS, resultat.getStatut());
+        verify(repository).save(ouvert);
+    }
+
+    // Bogue 2 - Poste existant
+
+    @Test
+    void creer_posteInexistant_lanceRessourceIntrouvableException() {
+        lenient().when(posteRepository.findById(99999L)).thenReturn(Optional.empty());
+        IncidentRequest requete = new IncidentRequest("Écran noir", Priorite.HAUTE, 99999L, null);
+
+        assertThrows(RessourceIntrouvableException.class, () -> serviceMock.creer(requete));
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void modifier_posteInexistant_lanceRessourceIntrouvableException() {
+        lenient().when(repository.findById(1L)).thenReturn(Optional.of(incident(Statut.OUVERT)));
+        lenient().when(posteRepository.findById(99999L)).thenReturn(Optional.empty());
+        IncidentRequest requete = new IncidentRequest("Écran noir", Priorite.HAUTE, 99999L, null);
+
+        assertThrows(RessourceIntrouvableException.class, () -> serviceMock.modifier(1L, requete));
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void creer_posteExistant_estSauvegarde() {
+        lenient().when(posteRepository.findById(1L))
+                .thenReturn(Optional.of(new Poste(1L, "Poste 1", Etat.FONCTIONNEL, 1L)));
+        lenient().when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        Incident cree = serviceMock.creer(new IncidentRequest("Écran noir", Priorite.HAUTE, 1L, null));
+
+        assertEquals(1L, cree.getPosteId());
+        assertEquals(Statut.OUVERT, cree.getStatut());
+        verify(repository).save(any(Incident.class));
+    }
+
+    // Bogue 7 - commentaire doit contenir un texte et un auteur
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"", "   "})
+    void ajouterCommentaire_texteVideOuNull_lanceIllegalArgumentException(String texte) {
+        Incident incident = incident(Statut.OUVERT);
+        lenient().when(repository.findById(1L)).thenReturn(Optional.of(incident));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> serviceMock.ajouterCommentaire(1L, texte, "Étudiant"));
+
+        assertTrue(incident.getCommentaires().isEmpty());
+        verify(repository, never()).save(any());
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"", "   "})
+    void ajouterCommentaire_auteurVideOuNull_lanceIllegalArgumentException(String auteur) {
+        Incident incident = incident(Statut.OUVERT);
+        lenient().when(repository.findById(1L)).thenReturn(Optional.of(incident));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> serviceMock.ajouterCommentaire(1L, "Le problème persiste", auteur));
+
+        assertTrue(incident.getCommentaires().isEmpty());
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void ajouterCommentaire_valide_estEnregistre() {
+        Incident incident = incident(Statut.OUVERT);
+        lenient().when(repository.findById(1L)).thenReturn(Optional.of(incident));
+
+        serviceMock.ajouterCommentaire(1L, "Le problème persiste", "Étudiant");
+
+        assertEquals(1, incident.getCommentaires().size());
+        verify(repository).save(incident);
     }
 }

@@ -2,7 +2,10 @@ package ca.cegep.incidents.controller;
 
 import ca.cegep.incidents.model.Poste;
 import ca.cegep.incidents.service.PosteService;
+import org.springframework.http.MediaType;
 import ca.cegep.incidents.common.Etat;
+import ca.cegep.incidents.exception.GestionnaireErreurs;
+
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -16,6 +19,8 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -29,7 +34,10 @@ class PosteControllerTest {
     @BeforeEach
     void preparerControleur() {
         PosteController controller = new PosteController(service);
-        mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
+        mockMvc = MockMvcBuilders.standaloneSetup(controller)
+        .setControllerAdvice(new GestionnaireErreurs())
+        .build();
+    
     }
 
     @Test
@@ -64,5 +72,43 @@ class PosteControllerTest {
                 .andExpect(jsonPath("$.localId").value(1));
         // verify : le bon id a été transmis au service
         verify(service).trouver(3L);
+    }
+
+    @Test
+    void creer_etatEnTexte_retourne201() throws Exception {
+        given(service.creer("Poste 9", Etat.FONCTIONNEL, 1L))
+                .willReturn(new Poste(9L, "Poste 9", Etat.FONCTIONNEL, 1L));
+
+        mockMvc.perform(post("/api/postes")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"numero\":\"Poste 9\",\"etat\":\"FONCTIONNEL\",\"localId\":1}"))
+                    .andExpect(status().isCreated());
+    }
+
+    @Test
+    void creer_sansLocalId_retourne400() throws Exception {
+        mockMvc.perform(post("/api/postes")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"numero\":\"Poste 9\"}"))
+                .andExpect(status().isBadRequest());
+    }
+    
+    @Test
+    void changerEtat_cleEtat_retourne200() throws Exception {
+        given(service.changerEtat(1L, Etat.HORS_SERVICE))
+                .willReturn(new Poste(1L, "Poste 1", Etat.HORS_SERVICE, 1L));
+        mockMvc.perform(patch("/api/postes/1/etat")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"etat\":\"HORS_SERVICE\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.etat").value("HORS_SERVICE"));
+    }
+
+    @Test
+    void changerEtat_sansEtat_retourne400() throws Exception {
+        mockMvc.perform(patch("/api/postes/1/etat")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest());
     }
 }
