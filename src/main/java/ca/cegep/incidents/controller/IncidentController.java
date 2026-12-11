@@ -82,7 +82,12 @@ public class IncidentController {
     public Incident changerStatut(@PathVariable Long id,
             @RequestBody Map<String, String> corps) {
 
-        Statut statut = Statut.valueOf(corps.get("statut").toUpperCase());
+        String brut = corps.get("statut");
+        if (brut == null || brut.isBlank()) {
+            throw new IllegalArgumentException("Le statut est obligatoire");
+        }
+
+        Statut statut = Statut.valueOf(brut.toUpperCase());
         return service.changerStatut(id, statut);
     }
 

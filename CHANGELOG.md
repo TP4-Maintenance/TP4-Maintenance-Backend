@@ -1,3 +1,6 @@
+# Changelog [2.0.1]
+- Corrigé 8 bogues
+
 # Changelog [2.0.0]
 
 ### Ajouts

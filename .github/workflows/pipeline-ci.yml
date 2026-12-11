@@ -4,9 +4,13 @@ on:
   push:
     tags:
       - 'v*.*.*'
-    branches: [main]
+    branches:
+      - main
+      - develop
   pull_request:
-    branches: [main]
+    branches:
+      - main
+      - develop
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -22,6 +26,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
 
       - name: Set up JDK 21
         uses: actions/setup-java@v5
@@ -30,8 +36,20 @@ jobs:
           distribution: 'temurin'
           cache: maven
 
-      - name: Build with Maven
-        run: chmod +x ./mvnw && ./mvnw -B clean verify
+      - name: Build, tests et JaCoCo
+        run: |
+          chmod +x ./mvnw
+          ./mvnw -B clean verify
+
+      - name: Analyse SonarCloud sur main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          ./mvnw -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
+            -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }} \
+            -Dsonar.qualitygate.wait=true
 
       - name: Upload .jar
         uses: actions/upload-artifact@v4
@@ -45,7 +63,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: rapport-jacoco
-          path: target/site/jacoco/index.html
+          path: target/site/jacoco/
           if-no-files-found: error
           retention-days: 7
 
@@ -55,9 +73,9 @@ jobs:
     permissions:
       contents: read
       packages: write
-
     steps:
-      - uses: actions/checkout@v5
+      - name: Checkout repository
+        uses: actions/checkout@v5
 
       - name: Download the .jar
         uses: actions/download-artifact@v4
@@ -83,10 +101,10 @@ jobs:
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ghcr.io/${{ env.OWNER_LC }}/tp4_main_backend
+          images: ghcr.io/${{ env.OWNER_LC }}/incidents-labo-backend
           tags: |
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') }}
-            type=sha,format=long,prefix=
+            type=raw,value=ci-${{ github.sha }}
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
 
@@ -95,16 +113,44 @@ jobs:
         with:
           context: .
           push: ${{ github.event_name != 'pull_request' }}
+          load: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
-  
+
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ghcr.io/${{ env.OWNER_LC }}/incidents-labo-backend:ci-${{ github.sha }}
+          format: 'table'
+          exit-code: '1'
+          ignore-unfixed: true
+          vuln-type: 'os,library'
+          severity: 'CRITICAL,HIGH'
+
+  release:
+    needs: build-and-push-image
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+
   deploy:
-    needs: build-and-push
+    needs: build-and-push-image
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - name: Checkout repository
+        uses: actions/checkout@v5
 
       - name: Connexion à Azure (OIDC)
         uses: azure/login@v2
@@ -125,7 +171,7 @@ jobs:
       - name: Déployer la nouvelle image avec Helm
         run: |
           helm upgrade itlab ./itlab \
-            --set image.tag=${{ github.sha }} \
+            --set image.tag=ci-${{ github.sha }} \
             --atomic
 
       - name: Confirmer que le rollout a réussi
