@@ -17,6 +17,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
+  id-token: write
   contents: read
 
 jobs:
@@ -142,3 +143,36 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
+
+  deploy:
+    needs: build-and-push-image
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Connexion à Azure (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Viser le cluster AKS de l'équipe
+        uses: azure/aks-set-context@v4
+        with:
+          resource-group: rg-etu1234
+          cluster-name: aks-etu1234
+
+      - name: Se placer dans le bon namespace
+        run: kubectl config set-context --current --namespace=etu1234
+
+      - name: Déployer la nouvelle image avec Helm
+        run: |
+          helm upgrade itlab ./itlab \
+            --set image.tag=ci-${{ github.sha }} \
+            --atomic
+
+      - name: Confirmer que le rollout a réussi
+        run: kubectl rollout status deployment/itlab
