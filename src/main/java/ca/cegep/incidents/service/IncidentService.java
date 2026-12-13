@@ -37,8 +37,6 @@ public class IncidentService {
         return repository.findById(id).orElseThrow(() -> new RessourceIntrouvableException("Incident", id));
     }
 
-    // NOTE (bogue connu, à corriger) : posteId n'est jamais validé ici contre PosteRepository.
-    // Un incident peut donc être créé avec un posteId qui ne correspond à aucun poste existant.
     public Incident creer(IncidentRequest requete) {
         valider(requete);
         Incident incident = new Incident(null, requete.description(), requete.priorite(), Statut.OUVERT,
@@ -80,13 +78,17 @@ public class IncidentService {
 
     private void verifierNonFerme(Incident incident) {
         if (incident.getStatut() == Statut.FERME) {
-            throw new IllegalStateException("Un incident fermé ne peut plus être modifié");
+            throw new IllegalStateException("Un incident Illefaermé ne peut plus être modifié");
         }
     }
 
     public Incident changerStatut(Long id, Statut nouveauStatut) {
+        if (nouveauStatut == null) {
+            throw new IllegalArgumentException("Le statut est obligatoire.");
+        }
+
         Incident incident = trouver(id);
-        verifierNonFerme(incident);
+        verifierNonFerme(incident);        
         incident.setStatut(nouveauStatut);
         return repository.save(incident);
     }

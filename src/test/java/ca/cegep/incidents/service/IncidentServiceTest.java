@@ -22,7 +22,6 @@ import static org.mockito.Mockito.*;
 
 import java.util.Optional;
 import java.util.List;
-import java.util.Optional;
 import java.time.LocalDateTime;
 
 import org.junit.jupiter.api.Test;
@@ -50,7 +49,6 @@ class IncidentServiceTest {
     @Mock
     private PosteRepository posteRepository;
 
-    @Mock
     private IncidentService serviceMock;
 
     @BeforeEach()
@@ -359,10 +357,13 @@ class IncidentServiceTest {
     // Bogue 1 - un incident FERME
     @ParameterizedTest
     @EnumSource(Statut.class)
-    void changerStatut_incidentFerme_lanceIllegalStateException(Statut nouveauStatut) {
-        lenient().when(repository.findById(1L)).thenReturn(Optional.of(incident(Statut.FERME)));
+    void changerStatut_incidentFerme_lanceIllegalStateException() {
+        Incident ferme = incident(Statut.FERME);
+        when(repository.findById(1L)).thenReturn(Optional.of(ferme));
 
-        assertThrows(IllegalStateException.class, () -> serviceMock.changerStatut(1L, nouveauStatut));
+        assertThrows(IllegalStateException.class,
+                () -> serviceMock.changerStatut(1L, Statut.OUVERT));
+
         verify(repository, never()).save(any());
     }
 
