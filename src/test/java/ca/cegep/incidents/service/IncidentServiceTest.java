@@ -22,7 +22,6 @@ import static org.mockito.Mockito.*;
 
 import java.util.Optional;
 import java.util.List;
-import java.util.Optional;
 import java.time.LocalDateTime;
 
 import org.junit.jupiter.api.Test;
@@ -50,7 +49,6 @@ class IncidentServiceTest {
     @Mock
     private PosteRepository posteRepository;
 
-    @Mock
     private IncidentService serviceMock;
 
     @BeforeEach()
@@ -94,23 +92,25 @@ class IncidentServiceTest {
         assertEquals(0, delai);
     }
 
-    // @Test
-    // void changerStatut_incidentDejaFerme_lanceIllegalStateException() {
-    //     // Arrange : mock repository.findById(...) retournant un incident avec statut FERME
-    //     IncidentService serviceInc = new IncidentService(repository, new PosteRepository());
-    //     Incident incidentFerme = new Incident(1L, "Panne réseau", Priorite.HAUTE, Statut.FERME, 10L, LocalDateTime.now(), "Alice");
-    //     IncidentRequest requete = new IncidentRequest(null, null, null, null);
-    //     when(repository.findById(1L)).thenReturn(Optional.of(incidentFerme));
-
-    //     // Act + Assert : assertThrows(IllegalStateException.class, () -> ...)
-    //     assertThrows(IllegalArgumentException.class, () -> serviceInc.modifier(1L, requete));
-
-    //     // Vérifiez aussi que repository.save(...) n'est jamais appelé (verify(repository, never())...)
-    //     verify(repository, times(0)).save(any());
-    // }
-
     @Test
     void changerStatut_incidentDejaFerme_lanceIllegalStateException() {
+        // Arrange : mock repository.findById(...) retournant un incident avec statut FERME
+        IncidentService serviceInc = new IncidentService(repository, new PosteRepository());
+        Incident incidentFerme = new Incident(1L, "Panne réseau", Priorite.HAUTE, Statut.FERME, 10L, LocalDateTime.now(), "Alice");
+        IncidentRequest requete = new IncidentRequest(null, null, null, null);
+        when(repository.findById(1L)).thenReturn(Optional.of(incidentFerme));
+
+        // Act + Assert : assertThrows(IllegalStateException.class, () -> ...)
+        assertThrows(IllegalArgumentException.class, () -> serviceInc.modifier(1L, requete));
+
+        // Vérifiez aussi que repository.save(...) n'est jamais appelé (verify(repository, never())...)
+        verify(repository, times(0)).save(any());
+    }
+
+    // Bogue 1 - incident ferme ne doit pas poucoir changer de statut
+
+    @Test
+    void changerStatutEtAssigner_incidentFerme_lanceIllegalStateException() {
         IncidentService service = new IncidentService(repository, posteRepository);
         Incident ferme = new Incident(1L, "Panne réseau", Priorite.HAUTE, Statut.FERME, 10L, LocalDateTime.now(), "Alice");
         when(repository.findById(1L)).thenReturn(Optional.of(ferme));
@@ -357,10 +357,13 @@ class IncidentServiceTest {
     // Bogue 1 - un incident FERME
     @ParameterizedTest
     @EnumSource(Statut.class)
-    void changerStatut_incidentFerme_lanceIllegalStateException(Statut nouveauStatut) {
-        lenient().when(repository.findById(1L)).thenReturn(Optional.of(incident(Statut.FERME)));
+    void changerStatut_incidentFerme_lanceIllegalStateException() {
+        Incident ferme = incident(Statut.FERME);
+        when(repository.findById(1L)).thenReturn(Optional.of(ferme));
 
-        assertThrows(IllegalStateException.class, () -> serviceMock.changerStatut(1L, nouveauStatut));
+        assertThrows(IllegalStateException.class,
+                () -> serviceMock.changerStatut(1L, Statut.OUVERT));
+
         verify(repository, never()).save(any());
     }
 

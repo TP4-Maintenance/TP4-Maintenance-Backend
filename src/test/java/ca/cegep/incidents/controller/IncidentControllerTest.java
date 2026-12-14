@@ -221,6 +221,15 @@ class IncidentControllerTest {
         }
 
         @Test
+        void changerStatut_statutBlanc_retourne400() throws Exception {
+                mockMvc.perform(patch("/api/incidents/1/statut")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"statut\":\"   \"}"))
+                                .andExpect(status().isBadRequest());
+                verify(service, never()).changerStatut(any(), any());
+        }
+
+        @Test
         void assignerTechnicien_incidentFerme_retourne409() throws Exception {
                 given(service.assignerTechnicien(1L, "bob"))
                                 .willThrow(new IllegalStateException("Un incident fermé ne peut plus être modifié"));
