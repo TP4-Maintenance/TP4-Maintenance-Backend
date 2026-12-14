@@ -1,6 +1,7 @@
 package ca.cegep.incidents.repository;
 
 import ca.cegep.incidents.model.Poste;
+import ca.cegep.incidents.common.Etat;
 import org.springframework.stereotype.Repository;
 
 import java.util.ArrayList;
@@ -19,14 +20,14 @@ public class PosteRepository {
 
     public PosteRepository() {
         // Local 1 = S-021
-        save(new Poste(null, "Poste 1", "FONCTIONNEL", 1L));
-        save(new Poste(null, "Poste 2", "FONCTIONNEL", 1L));
-        save(new Poste(null, "Poste 3", "HORS_SERVICE", 1L));
+        save(new Poste(null, "Poste 1", Etat.FONCTIONNEL, 1L));
+        save(new Poste(null, "Poste 2", Etat.FONCTIONNEL, 1L));
+        save(new Poste(null, "Poste 3", Etat.HORS_SERVICE, 1L));
         // Local 2 = S-028
-        save(new Poste(null, "Poste 1", "FONCTIONNEL", 2L));
-        save(new Poste(null, "Poste 2", "FONCTIONNEL", 2L));
+        save(new Poste(null, "Poste 1", Etat.FONCTIONNEL, 2L));
+        save(new Poste(null, "Poste 2", Etat.FONCTIONNEL, 2L));
         // Local 4 = R-105Lab
-        save(new Poste(null, "Poste 1", "FONCTIONNEL", 4L));
+        save(new Poste(null, "Poste 1", Etat.FONCTIONNEL, 4L));
     }
 
     public List<Poste> findAll() {

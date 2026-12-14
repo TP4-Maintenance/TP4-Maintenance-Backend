@@ -2,6 +2,8 @@ package ca.cegep.incidents.service;
 
 import ca.cegep.incidents.exception.RessourceIntrouvableException;
 import ca.cegep.incidents.model.Poste;
+import ca.cegep.incidents.common.Etat;
+import ca.cegep.incidents.repository.IncidentRepository;
 import ca.cegep.incidents.repository.LocalRepository;
 import ca.cegep.incidents.repository.PosteRepository;
 import org.springframework.stereotype.Service;
@@ -14,10 +16,12 @@ public class PosteService {
 
     private final PosteRepository repository;
     private final LocalRepository localRepository;
+    private final IncidentRepository incidentRepository;
 
-    public PosteService(PosteRepository repository, LocalRepository localRepository) {
+    public PosteService(PosteRepository repository, LocalRepository localRepository, IncidentRepository incidentRepository) {
         this.repository = repository;
         this.localRepository = localRepository;
+        this.incidentRepository = incidentRepository;
     }
 
     public List<Poste> lister() {
@@ -33,7 +37,7 @@ public class PosteService {
         return repository.findById(id).orElseThrow(() -> new RessourceIntrouvableException("Poste", id));
     }
 
-    public Poste creer(String numero, String etat, Long localId) {
+    public Poste creer(String numero, Etat etat, Long localId) {
         if (numero == null || numero.isBlank()) {
             throw new IllegalArgumentException("Le numéro du poste est obligatoire");
         }
@@ -42,7 +46,7 @@ public class PosteService {
         return repository.save(poste);
     }
 
-    public Poste changerEtat(Long id, String nouvelEtat) {
+    public Poste changerEtat(Long id, Etat nouvelEtat) {
         Poste poste = trouver(id);
         poste.setEtat(nouvelEtat);
         return repository.save(poste);
@@ -50,6 +54,11 @@ public class PosteService {
 
     public void supprimer(Long id) {
         trouver(id);
+        boolean aDesIncidents = incidentRepository.findAll().stream()
+                .anyMatch(i -> id.equals(i.getPosteId()));
+        if (aDesIncidents) {
+            throw new IllegalStateException("Impossible de supprimer");
+        }
         repository.deleteById(id);
     }
 }

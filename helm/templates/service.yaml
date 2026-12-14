@@ -1,0 +1,12 @@
+# templates/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: itlab-service
+spec:
+  type: {{ .Values.service.type }}
+  selector:
+    app: itlab
+  ports:
+    - port: {{ .Values.service.port }}
+      targetPort: 8080
