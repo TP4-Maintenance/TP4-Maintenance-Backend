@@ -1,5 +1,6 @@
 package ca.cegep.incidents.service;
 
+
 import ca.cegep.incidents.repository.IncidentRepository;
 import ca.cegep.incidents.repository.PosteRepository;
 import ca.cegep.incidents.service.IncidentService;

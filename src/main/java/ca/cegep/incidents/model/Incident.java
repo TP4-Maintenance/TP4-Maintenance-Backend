@@ -2,8 +2,9 @@ package ca.cegep.incidents.model;
 
 import ca.cegep.incidents.common.Statut;
 import ca.cegep.incidents.common.Priorite;
-import java.time.LocalDateTime;
+
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -26,7 +27,6 @@ public class Incident {
     private Long posteId;
     private LocalDateTime dateSignalement;
     private String technicienAssigne;
-    
 
     public Incident() {
     }
