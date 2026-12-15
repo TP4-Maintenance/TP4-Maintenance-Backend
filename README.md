@@ -1,5 +1,9 @@
 # incidents-labo-api — Backend
 
+L'API est déployée à l'adresse suivante : https://itlab-tp.northcentralus.cloudapp.azure.com/api
+
+> Exemple : `https://itlab-tp.northcentralus.cloudapp.azure.com/api/incidents`
+
 API REST de signalement et de suivi des incidents sur les postes informatiques des locaux du Cégep.
 
 ## Démarrer le projet
